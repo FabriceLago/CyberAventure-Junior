@@ -1,0 +1,6 @@
+{
+  "name": "CyberAventure Junior",
+  "description": "Guide interactif et mini-labo ludique pour initier un enfant de 9 ans à la cybersécurité avec Interland, CyberSprinters, Scratch, Code.org, CodeCombat, Roblox et une passerelle douce vers HackTheBox.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

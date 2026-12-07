@@ -1,0 +1,507 @@
+import {
+  ArrowRight,
+  Check,
+  Compass,
+  FlaskConical,
+  Layers,
+  ShieldCheck,
+  Clock,
+} from 'lucide-react';
+import {
+  ETHICAL_CHARTER,
+  IMAGES,
+  LEARNING_STAGES,
+  PLATFORMS,
+} from '../data/cyberData';
+import { HOME_SECURITY_CHECKLIST } from '../data/extraContent';
+import { LAB_META, type LabId } from './MiniLabSection';
+import { ResilientImage } from './ResilientImage';
+
+export type AppView = 'dashboard' | 'parcours' | 'plateformes' | 'labo' | 'atelier' | 'parent';
+
+interface DashboardOverviewProps {
+  explorerName: string;
+  completedLabs: LabId[];
+  completedMilestones: string[];
+  triedPlatforms: string[];
+  checkedCharterIds: string[];
+  checkedHomeIds: string[];
+  onNavigate: (view: AppView) => void;
+  onLaunchLab: (labId: LabId) => void;
+  onSelectPlatform: (platformId: string) => void;
+}
+
+export function DashboardOverview({
+  explorerName,
+  completedLabs,
+  completedMilestones,
+  triedPlatforms,
+  checkedCharterIds,
+  checkedHomeIds,
+  onNavigate,
+  onLaunchLab,
+  onSelectPlatform,
+}: DashboardOverviewProps) {
+  const totalMilestones = LEARNING_STAGES.reduce((sum, s) => sum + s.milestones.length, 0);
+  const totalPoints =
+    LAB_META.length + totalMilestones + ETHICAL_CHARTER.length + HOME_SECURITY_CHECKLIST.length;
+  const earnedPoints =
+    completedLabs.length +
+    completedMilestones.length +
+    checkedCharterIds.length +
+    checkedHomeIds.length;
+  const overallPct = Math.round((earnedPoints / totalPoints) * 100);
+
+  // 4 Skill Pillars computed from actual user progress
+  const pillars = [
+    {
+      label: 'Réflexes & Vie privée',
+      sublabel: 'Mots de passe, Phishing, EXIF',
+      done: (['password', 'phishing', 'photo'] as LabId[]).filter((id) =>
+        completedLabs.includes(id)
+      ).length,
+      total: 3,
+    },
+    {
+      label: 'Logique & Blocs',
+      sublabel: 'Pare-feu, César, Scratch',
+      done: (['firewall', 'cipher'] as LabId[]).filter((id) => completedLabs.includes(id)).length,
+      total: 2,
+    },
+    {
+      label: 'Code & Bug Bounty',
+      sublabel: 'Faille du jeu, CTF Junior',
+      done: (['bugbounty', 'ctf'] as LabId[]).filter((id) => completedLabs.includes(id)).length,
+      total: 2,
+    },
+    {
+      label: 'Réseau & Linux',
+      sublabel: 'HTTP/HTTPS, Mini-Terminal',
+      done: (['https', 'terminal'] as LabId[]).filter((id) => completedLabs.includes(id)).length,
+      total: 2,
+    },
+  ];
+
+  const nextLab =
+    LAB_META.find((lab) => !completedLabs.includes(lab.id)) ?? LAB_META[0];
+
+  const rankLabel =
+    overallPct >= 80
+      ? 'Maître Cyber Junior'
+      : overallPct >= 50
+      ? 'Détective du Code'
+      : overallPct >= 20
+      ? 'Gardien du Bouclier'
+      : 'Explorateur Débutant';
+
+  // Radial gauge SVG geometry
+  const radius = 54;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference - (overallPct / 100) * circumference;
+
+  const starterPlatforms = PLATFORMS.slice(0, 6);
+
+  return (
+    <div className="space-y-6">
+      {/* Clean Welcome & Hero Visual Banner inside Dashboard */}
+      <div className="bg-white border border-[#E2ECE7] rounded-2xl p-6 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        <div className="lg:col-span-7 flex flex-col justify-between gap-4">
+          <div>
+            <p className="text-xs font-medium text-[#168061]">
+              Suivi pédagogique · Dès 9 ans · Progression locale
+            </p>
+            <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#132620]">
+              {explorerName.trim()
+                ? `Tableau de bord de ${explorerName.trim()}`
+                : 'Tableau de bord CyberAventure Junior'}
+            </h1>
+            <p className="mt-2.5 text-sm text-[#5A6E66] leading-relaxed max-w-xl">
+              Pilotez en douceur son initiation à la cybersécurité : commencez par{' '}
+              <strong className="font-semibold text-[#132620]">Interland</strong> et{' '}
+              <strong className="font-semibold text-[#132620]">CyberSprinters</strong>, enchaînez
+              avec <strong className="font-semibold text-[#132620]">Scratch</strong>,{' '}
+              <strong className="font-semibold text-[#132620]">Code.org</strong>,{' '}
+              <strong className="font-semibold text-[#132620]">CodeCombat</strong> et{' '}
+              <strong className="font-semibold text-[#132620]">Roblox Studio</strong> avant le cap
+              HackTheBox au collège.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
+            <button
+              type="button"
+              onClick={() => onLaunchLab(nextLab.id)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#168061] hover:bg-[#11694F] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <span>Lancer : {nextLab.shortTitle}</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('atelier')}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#132620] bg-[#F3F7F5] hover:bg-[#E6F4EE] border border-[#DCE8E2] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Clock className="w-3.5 h-3.5 text-[#168061]" aria-hidden="true" />
+              <span>Séance 15–20 min</span>
+            </button>
+          </div>
+        </div>
+
+        <div className="lg:col-span-5">
+          <div className="rounded-xl overflow-hidden border border-[#E2ECE7] bg-[#F3F7F5] h-full min-h-[190px]">
+            <ResilientImage
+              src={IMAGES.hero}
+              alt="Enfant de 9 ans devant un ordinateur explorant des blocs de code et un bouclier numérique"
+              fallbackTitle="Atelier ludique de cybersécurité dès 9 ans"
+              className="w-full h-full object-cover"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* 4 KPI Metric Cards (Signature Clean Healthcare/Analytics Dashboard Row) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <button
+          type="button"
+          onClick={() => onNavigate('labo')}
+          className="text-left bg-white border border-[#E2ECE7] hover:border-[#B6D9CA] rounded-2xl p-5 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#5A6E66]">Défis Mini-Labo</span>
+            <span className="w-8 h-8 rounded-xl bg-[#E6F4EE] text-[#168061] flex items-center justify-center shrink-0">
+              <FlaskConical className="w-4 h-4" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-3 font-display text-2xl font-bold text-[#132620] tabular-nums">
+            {completedLabs.length} / {LAB_META.length}
+          </p>
+          <div className="mt-3 w-full h-1.5 bg-[#EAF2EE] rounded-full overflow-hidden">
+            <div
+              className="h-full bg-[#168061] rounded-full transition-all duration-200"
+              style={{ width: `${Math.round((completedLabs.length / LAB_META.length) * 100)}%` }}
+            />
+          </div>
+          <p className="mt-2 text-xs text-[#5A6E66]">Prochain : {nextLab.shortTitle}</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('parcours')}
+          className="text-left bg-white border border-[#E2ECE7] hover:border-[#B6D9CA] rounded-2xl p-5 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#5A6E66]">Objectifs Parcours</span>
+            <span className="w-8 h-8 rounded-xl bg-[#E6F4EE] text-[#168061] flex items-center justify-center shrink-0">
+              <Compass className="w-4 h-4" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-3 font-display text-2xl font-bold text-[#132620] tabular-nums">
+            {completedMilestones.length} / {totalMilestones}
+          </p>
+          <div className="mt-3 w-full h-1.5 bg-[#EAF2EE] rounded-full overflow-hidden">
+            <div
+              className="h-full bg-[#229A76] rounded-full transition-all duration-200"
+              style={{
+                width: `${Math.round((completedMilestones.length / totalMilestones) * 100)}%`,
+              }}
+            />
+          </div>
+          <p className="mt-2 text-xs text-[#5A6E66]">4 étapes de 9 à 14+ ans</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('plateformes')}
+          className="text-left bg-white border border-[#E2ECE7] hover:border-[#B6D9CA] rounded-2xl p-5 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#5A6E66]">Plateformes testées</span>
+            <span className="w-8 h-8 rounded-xl bg-[#E6F4EE] text-[#168061] flex items-center justify-center shrink-0">
+              <Layers className="w-4 h-4" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-3 font-display text-2xl font-bold text-[#132620] tabular-nums">
+            {triedPlatforms.length} / {PLATFORMS.length}
+          </p>
+          <div className="mt-3 w-full h-1.5 bg-[#EAF2EE] rounded-full overflow-hidden">
+            <div
+              className="h-full bg-[#3BB28C] rounded-full transition-all duration-200"
+              style={{ width: `${Math.round((triedPlatforms.length / PLATFORMS.length) * 100)}%` }}
+            />
+          </div>
+          <p className="mt-2 text-xs text-[#5A6E66]">Interland, Scratch, CodeCombat…</p>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('parent')}
+          className="text-left bg-white border border-[#E2ECE7] hover:border-[#B6D9CA] rounded-2xl p-5 transition-colors cursor-pointer"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-medium text-[#5A6E66]">Sécurité maison</span>
+            <span className="w-8 h-8 rounded-xl bg-[#E6F4EE] text-[#168061] flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+            </span>
+          </div>
+          <p className="mt-3 font-display text-2xl font-bold text-[#132620] tabular-nums">
+            {checkedHomeIds.length} / {HOME_SECURITY_CHECKLIST.length}
+          </p>
+          <div className="mt-3 w-full h-1.5 bg-[#EAF2EE] rounded-full overflow-hidden">
+            <div
+              className="h-full bg-[#168061] rounded-full transition-all duration-200"
+              style={{
+                width: `${Math.round(
+                  (checkedHomeIds.length / HOME_SECURITY_CHECKLIST.length) * 100
+                )}%`,
+              }}
+            />
+          </div>
+          <p className="mt-2 text-xs text-[#5A6E66]">
+            Charte éthique : {checkedCharterIds.length}/{ETHICAL_CHARTER.length}
+          </p>
+        </button>
+      </div>
+
+      {/* Main Analytics Row: 4-Pillar Mastery Chart + Radial Progress Ring */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left: Mastery Analytics Chart */}
+        <div className="lg:col-span-7 bg-white border border-[#E2ECE7] rounded-2xl p-6 flex flex-col justify-between gap-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-[#132620]">
+                Progression par pilier de cybersécurité
+              </h2>
+              <p className="text-xs text-[#5A6E66] mt-0.5">
+                Calculée en direct à partir des 9 défis validés dans le Mini-Labo
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('labo')}
+              className="text-xs font-semibold text-[#168061] hover:text-[#0F5C45] cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Voir les 9 défis
+            </button>
+          </div>
+
+          <div className="space-y-4">
+            {pillars.map((pillar) => {
+              const pct = Math.round((pillar.done / pillar.total) * 100);
+              return (
+                <div key={pillar.label} className="space-y-1.5">
+                  <div className="flex items-baseline justify-between gap-2 text-xs">
+                    <div>
+                      <span className="font-semibold text-[#132620]">{pillar.label}</span>
+                      <span className="text-[#5A6E66]"> · {pillar.sublabel}</span>
+                    </div>
+                    <span className="font-mono font-semibold text-[#168061] tabular-nums shrink-0">
+                      {pillar.done}/{pillar.total} ({pct}%)
+                    </span>
+                  </div>
+                  <div className="h-3 w-full rounded-full bg-[#EDF4F0] overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-r from-[#168061] to-[#46B891] transition-all duration-300"
+                      style={{ width: `${Math.max(pct, 4)}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div className="pt-4 border-t border-[#EDF3EF] flex flex-wrap items-center justify-between gap-3 text-xs text-[#5A6E66]">
+            <span>
+              Conseil du moment : 2 séances de 15 à 20 min par semaine suffisent à 9 ans.
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigate('parcours')}
+              className="font-semibold text-[#168061] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Ouvrir la carte des 4 îles
+            </button>
+          </div>
+        </div>
+
+        {/* Right: Radial Score & Next Step Card */}
+        <div className="lg:col-span-5 bg-white border border-[#E2ECE7] rounded-2xl p-6 flex flex-col justify-between gap-5">
+          <div>
+            <h2 className="text-lg font-bold text-[#132620]">Avancement global</h2>
+            <p className="text-xs text-[#5A6E66] mt-0.5">
+              Défis, objectifs du parcours, charte éthique et réglages maison
+            </p>
+          </div>
+
+          <div className="flex items-center gap-6 py-2">
+            <div className="relative w-32 h-32 shrink-0 flex items-center justify-center">
+              <svg className="w-32 h-32 -rotate-90" viewBox="0 0 128 128" aria-hidden="true">
+                <circle
+                  cx="64"
+                  cy="64"
+                  r={radius}
+                  fill="none"
+                  stroke="#E7F2EC"
+                  strokeWidth="12"
+                />
+                <circle
+                  cx="64"
+                  cy="64"
+                  r={radius}
+                  fill="none"
+                  stroke="#168061"
+                  strokeWidth="12"
+                  strokeLinecap="round"
+                  strokeDasharray={circumference}
+                  strokeDashoffset={dashOffset}
+                  className="transition-all duration-300"
+                />
+              </svg>
+              <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                <span className="font-display text-2xl font-bold text-[#132620] tabular-nums">
+                  {overallPct}%
+                </span>
+                <span className="text-[11px] text-[#5A6E66] tabular-nums">
+                  {earnedPoints}/{totalPoints}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-1.5 min-w-0">
+              <p className="text-xs text-[#5A6E66]">Niveau actuel</p>
+              <p className="font-display text-lg font-bold text-[#132620]">{rankLabel}</p>
+              <p className="text-xs text-[#5A6E66] leading-relaxed">
+                Imprimez son diplôme personnalisé dès qu’il valide ses premiers défis dans le
+                Guide parent.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onNavigate('parent')}
+            className="w-full py-2.5 px-4 text-xs font-semibold text-[#0F5C45] bg-[#E6F4EE] hover:bg-[#D6EFE3] rounded-xl transition-colors cursor-pointer"
+          >
+            Voir le diplôme et la charte éthique
+          </button>
+        </div>
+      </div>
+
+      {/* Bottom Data Monitoring Row: Starter Platforms Table + Quick Mini-Labo Launcher */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        {/* Left: Compact Platforms Monitoring Table */}
+        <div className="lg:col-span-7 bg-white border border-[#E2ECE7] rounded-2xl p-6 space-y-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-bold text-[#132620]">
+                Plateformes clés pour démarrer dès 9 ans
+              </h2>
+              <p className="text-xs text-[#5A6E66] mt-0.5">
+                Cliquez sur une ligne pour consulter la mission et les réglages parentaux
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => onNavigate('plateformes')}
+              className="text-xs font-semibold text-[#168061] hover:text-[#0F5C45] cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Tout voir (9)
+            </button>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#E2ECE7] text-[11px] font-semibold text-[#5A6E66]">
+                  <th className="py-2.5 pr-3">Plateforme</th>
+                  <th className="py-2.5 px-3">Âge</th>
+                  <th className="py-2.5 px-3">Étape</th>
+                  <th className="py-2.5 pl-3 text-right">État</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#EDF3EF] text-xs">
+                {starterPlatforms.map((platform) => {
+                  const isTried = triedPlatforms.includes(platform.id);
+                  return (
+                    <tr
+                      key={platform.id}
+                      onClick={() => onSelectPlatform(platform.id)}
+                      className="hover:bg-[#F5FAF7] transition-colors cursor-pointer"
+                    >
+                      <td className="py-3 pr-3 font-semibold text-[#132620]">
+                        {platform.name}
+                        <span className="block font-normal text-[11px] text-[#5A6E66]">
+                          {platform.categoryLabel} · {platform.pricing}
+                        </span>
+                      </td>
+                      <td className="py-3 px-3 text-[#5A6E66] tabular-nums whitespace-nowrap">
+                        {platform.ageRange}
+                      </td>
+                      <td className="py-3 px-3 text-[#5A6E66] tabular-nums whitespace-nowrap">
+                        Île {platform.stageNumber}
+                      </td>
+                      <td className="py-3 pl-3 text-right whitespace-nowrap">
+                        <span
+                          className={`font-semibold ${
+                            isTried ? 'text-[#168061]' : 'text-[#5A6E66]'
+                          }`}
+                        >
+                          {isTried ? 'Testé' : 'À explorer'}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* Right: Quick Mini-Labo Missions List */}
+        <div className="lg:col-span-5 bg-white border border-[#E2ECE7] rounded-2xl p-6 space-y-4">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-bold text-[#132620]">Accès rapide Mini-Labo</h2>
+              <p className="text-xs text-[#5A6E66] mt-0.5">
+                9 défis jouables sans création de compte
+              </p>
+            </div>
+            <span className="text-xs font-mono font-semibold text-[#168061] tabular-nums">
+              {completedLabs.length}/{LAB_META.length}
+            </span>
+          </div>
+
+          <div className="divide-y divide-[#EDF3EF]">
+            {LAB_META.map((lab, idx) => {
+              const done = completedLabs.includes(lab.id);
+              return (
+                <button
+                  key={lab.id}
+                  type="button"
+                  onClick={() => onLaunchLab(lab.id)}
+                  className="w-full py-2.5 flex items-center justify-between gap-3 text-left hover:bg-[#F5FAF7] px-2 -mx-2 rounded-lg transition-colors cursor-pointer"
+                >
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="font-mono text-[11px] text-[#5A6E66] tabular-nums w-5 shrink-0">
+                      0{idx + 1}
+                    </span>
+                    <span className="text-xs font-medium text-[#132620] truncate">
+                      {lab.shortTitle}
+                    </span>
+                  </div>
+                  <span
+                    className={`inline-flex items-center gap-1 text-[11px] font-semibold shrink-0 ${
+                      done ? 'text-[#168061]' : 'text-[#5A6E66]'
+                    }`}
+                  >
+                    {done && <Check className="w-3.5 h-3.5" aria-hidden="true" />}
+                    <span>{done ? 'Réussi' : 'Jouer'}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
