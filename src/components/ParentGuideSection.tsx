@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, ShieldCheck, Printer, ArrowRight, Award } from 'lucide-react';
+import { Check, ShieldCheck, Printer, ArrowRight, Award, Download, Upload } from 'lucide-react';
 import {
   ETHICAL_CHARTER,
   FOUR_WEEK_PLAN,
@@ -7,6 +7,7 @@ import {
   IMAGES,
 } from '../data/cyberData';
 import { HOME_SECURITY_CHECKLIST, UNPLUGGED_CARDS } from '../data/extraContent';
+import { SPECIALTY_BADGES } from '../data/badges';
 import { ResilientImage } from './ResilientImage';
 import { LAB_META, type LabId } from './MiniLabSection';
 
@@ -18,6 +19,8 @@ interface ParentGuideSectionProps {
   explorerName: string;
   onExplorerNameChange: (name: string) => void;
   completedLabs: LabId[];
+  onExportProgress: () => void;
+  onImportProgress: (file: File) => Promise<{ ok: boolean; message: string }>;
 }
 
 export function ParentGuideSection({
@@ -28,9 +31,14 @@ export function ParentGuideSection({
   explorerName,
   onExplorerNameChange,
   completedLabs,
+  onExportProgress,
+  onImportProgress,
 }: ParentGuideSectionProps) {
   const [cardIndex, setCardIndex] = useState(0);
   const [showCardTip, setShowCardTip] = useState(false);
+  const [importFeedback, setImportFeedback] = useState<{ ok: boolean; message: string } | null>(
+    null
+  );
 
   const allCharterChecked = checkedCharterIds.length === ETHICAL_CHARTER.length;
   const activeCard = UNPLUGGED_CARDS[cardIndex];
@@ -40,9 +48,20 @@ export function ParentGuideSection({
     month: 'long',
     year: 'numeric',
   });
+  const earnedBadgesCount = SPECIALTY_BADGES.filter((b) =>
+    b.isEarned(completedLabs, checkedCharterIds)
+  ).length;
 
   const handlePrintDiploma = () => {
     window.print();
+  };
+
+  const handleFileImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const result = await onImportProgress(file);
+    setImportFeedback(result);
+    e.target.value = '';
   };
 
   return (
@@ -368,6 +387,60 @@ export function ParentGuideSection({
         </div>
       </div>
 
+      {/* JSON Backup / Transfer Progress Panel */}
+      <div className="bg-white border border-[#E2ECE7] rounded-2xl p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5 no-print">
+        <div className="max-w-2xl">
+          <p className="text-xs font-semibold text-[#168061]">
+            Sauvegarde locale · Sans compte ni serveur
+          </p>
+          <h2 className="mt-1 text-lg font-bold text-[#132620]">
+            Sauvegarder ou transférer son carnet de bord (.json)
+          </h2>
+          <p className="mt-1.5 text-sm text-[#5A6E66] leading-relaxed">
+            Exportez toute sa progression (défis, objectifs, charte et réglages maison) dans un
+            petit fichier JSON pour la restaurer sur un autre ordinateur ou une tablette.
+          </p>
+          {importFeedback && (
+            <p
+              className={`mt-2.5 text-xs font-semibold ${
+                importFeedback.ok ? 'text-[#168061]' : 'text-[#B42318]'
+              }`}
+              role="status"
+            >
+              {importFeedback.message}
+            </p>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              onExportProgress();
+              setImportFeedback({
+                ok: true,
+                message: 'Carnet de bord téléchargé au format JSON.',
+              });
+            }}
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0F5C45] bg-[#E6F4EE] hover:bg-[#D6EFE3] rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Download className="w-4 h-4" aria-hidden="true" />
+            <span>Exporter (.json)</span>
+          </button>
+
+          <label className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#132620] bg-[#F3F7F5] hover:bg-[#E6F4EE] border border-[#DCE8E2] rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0">
+            <Upload className="w-4 h-4 text-[#168061]" aria-hidden="true" />
+            <span>Importer (.json)</span>
+            <input
+              type="file"
+              accept="application/json,.json"
+              onChange={handleFileImport}
+              className="sr-only"
+            />
+          </label>
+        </div>
+      </div>
+
       {/* Live Certificate Preview (Also serves as Print Sheet) */}
       <div className="print-only-sheet bg-white border-2 border-[#168061]/30 rounded-2xl p-8 sm:p-10 space-y-6">
         <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#E2ECE7] pb-6">
@@ -410,6 +483,20 @@ export function ParentGuideSection({
                   {checkedCharterIds.includes(rule.id) ? '✓' : '○'} {rule.title}
                 </li>
               ))}
+            </ul>
+
+            <p className="mt-5 text-xs font-semibold text-[#132620] tabular-nums">
+              Badges de spécialité ({earnedBadgesCount} / {SPECIALTY_BADGES.length})
+            </p>
+            <ul className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[#2A3E36]">
+              {SPECIALTY_BADGES.map((badge) => {
+                const earned = badge.isEarned(completedLabs, checkedCharterIds);
+                return (
+                  <li key={badge.id} className={earned ? 'font-semibold text-[#0F5C45]' : ''}>
+                    {earned ? '★' : '○'} {badge.title}
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </div>

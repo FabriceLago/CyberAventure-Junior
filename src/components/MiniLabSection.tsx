@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import {
   Check,
   KeyRound,
@@ -9,6 +10,10 @@ import {
   Terminal,
   Camera,
   Bug,
+  Fingerprint,
+  ImageDown,
+  Smartphone,
+  Link2,
 } from 'lucide-react';
 import { PasswordLab } from './labs/PasswordLab';
 import { PhishingLab } from './labs/PhishingLab';
@@ -19,6 +24,10 @@ import { HttpsJourneyLab } from './labs/HttpsJourneyLab';
 import { TerminalLab } from './labs/TerminalLab';
 import { PhotoPrivacyLab } from './labs/PhotoPrivacyLab';
 import { BugBountyLab } from './labs/BugBountyLab';
+import { Sha256Lab } from './labs/Sha256Lab';
+import { StegoLab } from './labs/StegoLab';
+import { TwoFactorLab } from './labs/TwoFactorLab';
+import { UrlInspectorLab } from './labs/UrlInspectorLab';
 
 export type LabId =
   | 'password'
@@ -29,7 +38,13 @@ export type LabId =
   | 'https'
   | 'terminal'
   | 'photo'
-  | 'bugbounty';
+  | 'bugbounty'
+  | 'sha256'
+  | 'stego'
+  | 'twofactor'
+  | 'url';
+
+export type LabCategory = 'reflexes' | 'crypto' | 'code';
 
 interface MiniLabSectionProps {
   activeLab: LabId;
@@ -40,6 +55,7 @@ interface MiniLabSectionProps {
 
 export const LAB_META: {
   id: LabId;
+  category: LabCategory;
   shortTitle: string;
   fullTitle: string;
   conceptTitle: string;
@@ -49,16 +65,18 @@ export const LAB_META: {
 }[] = [
   {
     id: 'password',
+    category: 'reflexes',
     shortTitle: 'Mots de passe',
-    fullTitle: 'Coffre à mots de passe solides',
+    fullTitle: 'Coffre à mots de passe (Entropie N^L)',
     conceptTitle: 'Pourquoi la longueur bat la complexité',
     conceptBody:
-      'Un programme automatique peut tester des millions de mots courts en une seconde. Une phrase de 4 mots rigolos avec un chiffre et un symbole multiplie les combinaisons par milliards tout en restant facile à retenir pour un enfant de 9 ans.',
+      'Un robot teste des milliards de mots courts par seconde. Chaque caractère ajouté multiplie mathématiquement le nombre de combinaisons (N^L) tout en restant facile à retenir sous forme de phrase rigolote.',
     bridgeNote: 'À prolonger sur Interland (La Tour aux Trésors) et CyberSprinters.',
     icon: KeyRound,
   },
   {
     id: 'phishing',
+    category: 'reflexes',
     shortTitle: 'Anti-Phishing',
     fullTitle: 'Détective Anti-Phishing',
     conceptTitle: 'Reconnaître l’ingénierie sociale',
@@ -68,75 +86,133 @@ export const LAB_META: {
     icon: MailWarning,
   },
   {
-    id: 'cipher',
-    shortTitle: 'Roue de César',
-    fullTitle: 'Cryptographie — Roue de César',
-    conceptTitle: 'L’ancêtre du chiffrement moderne',
+    id: 'url',
+    category: 'reflexes',
+    shortTitle: 'Inspecteur URL',
+    fullTitle: 'Inspecteur d’URL & Faux sites',
+    conceptTitle: 'Lire une adresse web avant le premier /',
     conceptBody:
-      'Quand tu envoies un message sur un site HTTPS, ton navigateur le chiffre pour qu’un inconnu sur le Wi-Fi ne puisse pas le lire. Le code de César montre simplement comment une clé transforme un texte clair en secret.',
-    bridgeNote: 'À prolonger sur Scratch (fiche projet « Machine à chiffrer ») puis PicoCTF.',
-    icon: RefreshCw,
+      'Les faux sites imitent les vrais noms en remplaçant une lettre par un chiffre (r0blox.com) ou en cachant leur vrai domaine à la fin (scratch.mit.edu.cadeau.xyz). Le vrai propriétaire est toujours juste avant le premier « / ».',
+    bridgeNote: 'Réflexe essentiel avant de cliquer sur un lien dans un jeu ou une vidéo.',
+    icon: Link2,
   },
   {
-    id: 'firewall',
-    shortTitle: 'Pare-feu Blocs',
-    fullTitle: 'Pare-feu en blocs logiques',
-    conceptTitle: 'Penser en règles SI… ALORS',
+    id: 'twofactor',
+    category: 'reflexes',
+    shortTitle: 'Code 2FA',
+    fullTitle: 'Double Authentification (2FA TOTP)',
+    conceptTitle: 'Une clé + un code temporaire qui change',
     conceptBody:
-      'Un pare-feu protège un réseau en appliquant des règles logiques strictes sur chaque paquet qui arrive. Si la règle est trop faible, un virus passe ; si elle est trop stricte, les fichiers utiles sont bloqués.',
-    bridgeNote: 'À prolonger sur Code.org, Scratch, puis Roblox Studio (sécurité serveur).',
-    icon: ShieldCheck,
-  },
-  {
-    id: 'ctf',
-    shortTitle: 'CTF Junior',
-    fullTitle: 'Mini CTF Junior (HTML & Binaire)',
-    conceptTitle: 'L’esprit Capture The Flag dès 9 ans',
-    conceptBody:
-      'Dans les compétitions comme PicoCTF ou HackTheBox, on cherche des indices cachés dans le code source d’une page, dans des fichiers ou dans du binaire. Ici, ton fils découvre cette démarche en version douce et guidée.',
-    bridgeNote: 'Passerelle idéale entre Code.org / Scratch et PicoCTF au collège.',
-    icon: Flag,
-  },
-  {
-    id: 'https',
-    shortTitle: 'HTTP vs HTTPS',
-    fullTitle: 'Voyage réseau HTTP vs HTTPS',
-    conceptTitle: 'À quoi sert le cadenas sur Internet',
-    conceptBody:
-      'Sur un réseau Wi-Fi public (train, hôtel, café), tout ce qui circule en HTTP ressemble à une carte postale ouverte. Le protocole HTTPS enferme les données dans un tunnel chiffré que seul le serveur final peut ouvrir.',
-    bridgeNote: 'À prolonger avec le jeu sans écran « L’enveloppe ouverte ou fermée ».',
-    icon: GlobeLock,
-  },
-  {
-    id: 'terminal',
-    shortTitle: 'Mini-Terminal',
-    fullTitle: 'Initiation Linux — Mini-Terminal',
-    conceptTitle: 'Parler directement à l’ordinateur',
-    conceptBody:
-      'En cybersécurité, on utilise très souvent la ligne de commande (Linux) pour explorer des dossiers et lire des fichiers rapidement. Maîtriser ls, cd et cat dès maintenant démystifie totalement le futur passage vers TryHackMe et HackTheBox.',
-    bridgeNote: 'Préparation directe pour PicoCTF Webshell, TryHackMe et HackTheBox Academy.',
-    icon: Terminal,
+      'Avec la double authentification, connaître le mot de passe ne suffit plus. Le serveur exige aussi un code temporaire à 6 chiffres renouvelé toutes les 30 secondes sur le téléphone du parent.',
+    bridgeNote: 'À activer en vrai sur les comptes de jeu grâce à la checklist maison.',
+    icon: Smartphone,
   },
   {
     id: 'photo',
+    category: 'reflexes',
     shortTitle: 'Photo & EXIF',
     fullTitle: 'Vie privée — Métadonnées photo (EXIF)',
     conceptTitle: 'Ce qu’une photo raconte sans qu’on le voie',
     conceptBody:
-      'Les smartphones ajoutent souvent des informations invisibles (métadonnées EXIF) dans chaque photo : heure exacte, modèle de téléphone et parfois coordonnées GPS. Nettoyer ou renommer ses images protège sa vie privée.',
-    bridgeNote: 'À prolonger avec la checklist parentale et Interland (Montagne de la Sagesse).',
+      'Les smartphones ajoutent souvent des informations invisibles (métadonnées EXIF) dans chaque photo : heure exacte, modèle de téléphone et parfois coordonnées GPS. Nettoyer ses images protège sa vie privée.',
+    bridgeNote: 'Testez aussi l’onglet « Tester une vraie photo » 100 % en local.',
     icon: Camera,
   },
   {
+    id: 'cipher',
+    category: 'crypto',
+    shortTitle: 'Roue de César',
+    fullTitle: 'Cryptographie — Roue de César',
+    conceptTitle: 'L’ancêtre du chiffrement moderne',
+    conceptBody:
+      'Le code de César transforme chaque lettre en la décalant dans l’alphabet. C’est la première étape idéale pour comprendre comment une clé transforme un texte clair en message secret.',
+    bridgeNote: 'À prolonger sur Scratch (fiche projet « Machine à chiffrer ») puis PicoCTF.',
+    icon: RefreshCw,
+  },
+  {
+    id: 'https',
+    category: 'crypto',
+    shortTitle: 'HTTP vs HTTPS',
+    fullTitle: 'Voyage réseau — Vrai AES-GCM 256',
+    conceptTitle: 'Un vrai tunnel chiffré sur le Wi-Fi',
+    conceptBody:
+      'En HTTP, tout circule comme une carte postale ouverte. En HTTPS, ton navigateur chiffre chaque paquet avec AES-GCM et un vecteur aléatoire (IV) qui rend chaque envoi différent et illisible.',
+    bridgeNote: 'À prolonger avec le jeu sans écran « L’enveloppe ouverte ou fermée ».',
+    icon: GlobeLock,
+  },
+  {
+    id: 'sha256',
+    category: 'crypto',
+    shortTitle: 'Empreinte SHA-256',
+    fullTitle: 'Empreinte cryptographique SHA-256',
+    conceptTitle: 'L’effet avalanche et l’intégrité',
+    conceptBody:
+      'Un hachage SHA-256 fabrique une empreinte unique de 64 caractères pour n’importe quel fichier. Modifier un seul caractère change toute l’empreinte — impossible de trafiquer un jeu discrètement !',
+    bridgeNote: 'Utilisé partout en cybersécurité pour vérifier les téléchargements et mots de passe.',
+    icon: Fingerprint,
+  },
+  {
+    id: 'stego',
+    category: 'crypto',
+    shortTitle: 'Stéganographie',
+    fullTitle: 'Stéganographie réelle dans un PNG',
+    conceptTitle: 'Cacher un message dans des pixels invisibles',
+    conceptBody:
+      'En modifiant le tout dernier bit (LSB) des couleurs rouge, vert et bleu de chaque pixel, on peut glisser un texte entier dans un PNG sans que l’œil humain ne remarque la moindre différence.',
+    bridgeNote: 'Grand classique des énigmes de PicoCTF et des chasses au trésor numériques.',
+    icon: ImageDown,
+  },
+  {
+    id: 'firewall',
+    category: 'code',
+    shortTitle: 'Pare-feu Blocs',
+    fullTitle: 'Pare-feu en blocs logiques',
+    conceptTitle: 'Penser en règles SI… ALORS',
+    conceptBody:
+      'Un pare-feu protège un réseau en appliquant des règles logiques strictes sur chaque paquet qui arrive. Si la règle est trop faible, un virus passe ; si elle est trop stricte, les devoirs sont bloqués.',
+    bridgeNote: 'À prolonger sur Code.org, Scratch, puis Roblox Studio.',
+    icon: ShieldCheck,
+  },
+  {
+    id: 'ctf',
+    category: 'code',
+    shortTitle: 'CTF Junior',
+    fullTitle: 'Mini CTF Junior (HTML & Binaire)',
+    conceptTitle: 'L’esprit Capture The Flag dès 9 ans',
+    conceptBody:
+      'Dans les compétitions comme PicoCTF ou HackTheBox, on cherche des indices cachés dans le code source d’une page ou dans du binaire. Ici, ton fils découvre cette démarche en version guidée.',
+    bridgeNote: 'Passerelle idéale entre Code.org / Scratch et PicoCTF au collège.',
+    icon: Flag,
+  },
+  {
+    id: 'terminal',
+    category: 'code',
+    shortTitle: 'Mini-Terminal',
+    fullTitle: 'Initiation Linux — Mini-Terminal',
+    conceptTitle: 'Parler directement à l’ordinateur',
+    conceptBody:
+      'En cybersécurité, on utilise très souvent la ligne de commande Linux (ls, cd, cat) pour explorer des dossiers rapidement. S’y habituer en jouant facilite grandement TryHackMe et HackTheBox plus tard.',
+    bridgeNote: 'Préparation directe pour PicoCTF Webshell, TryHackMe et HackTheBox Academy.',
+    icon: Terminal,
+  },
+  {
     id: 'bugbounty',
+    category: 'code',
     shortTitle: 'Faille du jeu',
     fullTitle: 'Mini Bug Bounty — Réparer une faille',
     conceptTitle: 'Tester les cas limites pour mieux protéger',
     conceptBody:
-      'Les vrais experts en sécurité vérifient toujours ce qu’un programme fait face à une entrée inattendue (comme un nombre négatif). Signaler le bug puis corriger la règle côté serveur, c’est le cœur du hacking éthique.',
+      'Les experts en sécurité vérifient ce qu’un programme fait face à une entrée inattendue (comme un nombre négatif). Signaler le bug puis corriger la règle côté serveur, c’est le cœur du hacking éthique.',
     bridgeNote: 'À prolonger dans Roblox Studio (fiche projet « Porte anti-triche côté serveur »).',
     icon: Bug,
   },
+];
+
+const LAB_FILTER_TABS: { id: 'all' | LabCategory; label: string }[] = [
+  { id: 'all', label: `Tous (${LAB_META.length})` },
+  { id: 'reflexes', label: 'Réflexes & Web (5)' },
+  { id: 'crypto', label: 'Crypto & Secrets (4)' },
+  { id: 'code', label: 'Code & Linux (4)' },
 ];
 
 export function MiniLabSection({
@@ -145,21 +221,27 @@ export function MiniLabSection({
   completedLabs,
   onCompleteLab,
 }: MiniLabSectionProps) {
+  const [categoryFilter, setCategoryFilter] = useState<'all' | LabCategory>('all');
   const currentMeta = LAB_META.find((m) => m.id === activeLab) ?? LAB_META[0];
+
+  const visibleLabs =
+    categoryFilter === 'all'
+      ? LAB_META
+      : LAB_META.filter((lab) => lab.category === categoryFilter);
 
   return (
     <section className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div className="max-w-2xl">
           <p className="text-xs font-medium text-[#168061] tracking-wide">
-            Bac à sable interactif · Jouable immédiatement sans compte
+            Bac à sable réel · Web Crypto, LSB PNG, EXIF &amp; Linux local
           </p>
           <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#132620]">
-            Le Mini-Labo pour essayer ensemble dès maintenant
+            Le Mini-Labo ({LAB_META.length} défis interactifs)
           </h1>
           <p className="mt-2 text-sm text-[#5A6E66] leading-relaxed">
-            Neuf mini-défis progressifs conçus pour un enfant de 9 ans : des bons réflexes jusqu’au
-            mini-terminal Linux, aux métadonnées photo et au bug bounty éthique.
+            Treize mini-défis progressifs 100 % locaux dans le navigateur : entropie réelle, vrai
+            AES-GCM, empreintes SHA-256, stéganographie PNG, 2FA, terminal Linux et bug bounty.
           </p>
         </div>
 
@@ -171,16 +253,41 @@ export function MiniLabSection({
         </div>
       </div>
 
-      {/* 9 Mission Selector Grid */}
+      {/* Category Filter Bar */}
       <div
-        className="grid grid-cols-2 sm:grid-cols-3 gap-2.5"
+        className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#E7F0EB] rounded-xl"
+        role="tablist"
+        aria-label="Filtrer les défis par thème"
+      >
+        {LAB_FILTER_TABS.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={categoryFilter === tab.id}
+            onClick={() => setCategoryFilter(tab.id)}
+            className={`px-3.5 py-1.5 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              categoryFilter === tab.id
+                ? 'bg-white text-[#132620] shadow-xs'
+                : 'text-[#5A6E66] hover:text-[#132620]'
+            }`}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      {/* Mission Selector Grid */}
+      <div
+        className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5"
         role="tablist"
         aria-label="Choisir une mission du Mini-Labo"
       >
-        {LAB_META.map((lab, index) => {
+        {visibleLabs.map((lab) => {
           const Icon = lab.icon;
           const isSelected = activeLab === lab.id;
           const isDone = completedLabs.includes(lab.id);
+          const globalIndex = LAB_META.findIndex((item) => item.id === lab.id);
 
           return (
             <button
@@ -189,19 +296,19 @@ export function MiniLabSection({
               role="tab"
               aria-selected={isSelected}
               onClick={() => onSelectLab(lab.id)}
-              className={`flex items-center justify-between gap-2 px-4 py-3 rounded-xl border text-left transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#168061] ${
+              className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-left transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#168061] ${
                 isSelected
                   ? 'bg-[#168061] border-[#168061] text-white'
                   : 'bg-white border-[#E2ECE7] text-[#132620] hover:bg-[#F5FAF7] hover:border-[#B6D9CA]'
               }`}
             >
-              <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
                 <Icon
                   className={`w-4 h-4 shrink-0 ${isSelected ? 'text-[#D6EFE3]' : 'text-[#168061]'}`}
                   aria-hidden="true"
                 />
-                <span className="text-xs sm:text-sm font-semibold truncate">
-                  {index + 1}. {lab.shortTitle}
+                <span className="text-xs font-semibold truncate">
+                  {globalIndex + 1}. {lab.shortTitle}
                 </span>
               </div>
               {isDone && (
@@ -234,10 +341,46 @@ export function MiniLabSection({
               onComplete={() => onCompleteLab('phishing')}
             />
           )}
+          {activeLab === 'url' && (
+            <UrlInspectorLab
+              isCompleted={completedLabs.includes('url')}
+              onComplete={() => onCompleteLab('url')}
+            />
+          )}
+          {activeLab === 'twofactor' && (
+            <TwoFactorLab
+              isCompleted={completedLabs.includes('twofactor')}
+              onComplete={() => onCompleteLab('twofactor')}
+            />
+          )}
+          {activeLab === 'photo' && (
+            <PhotoPrivacyLab
+              isCompleted={completedLabs.includes('photo')}
+              onComplete={() => onCompleteLab('photo')}
+            />
+          )}
           {activeLab === 'cipher' && (
             <CipherLab
               isCompleted={completedLabs.includes('cipher')}
               onComplete={() => onCompleteLab('cipher')}
+            />
+          )}
+          {activeLab === 'https' && (
+            <HttpsJourneyLab
+              isCompleted={completedLabs.includes('https')}
+              onComplete={() => onCompleteLab('https')}
+            />
+          )}
+          {activeLab === 'sha256' && (
+            <Sha256Lab
+              isCompleted={completedLabs.includes('sha256')}
+              onComplete={() => onCompleteLab('sha256')}
+            />
+          )}
+          {activeLab === 'stego' && (
+            <StegoLab
+              isCompleted={completedLabs.includes('stego')}
+              onComplete={() => onCompleteLab('stego')}
             />
           )}
           {activeLab === 'firewall' && (
@@ -252,22 +395,10 @@ export function MiniLabSection({
               onComplete={() => onCompleteLab('ctf')}
             />
           )}
-          {activeLab === 'https' && (
-            <HttpsJourneyLab
-              isCompleted={completedLabs.includes('https')}
-              onComplete={() => onCompleteLab('https')}
-            />
-          )}
           {activeLab === 'terminal' && (
             <TerminalLab
               isCompleted={completedLabs.includes('terminal')}
               onComplete={() => onCompleteLab('terminal')}
-            />
-          )}
-          {activeLab === 'photo' && (
-            <PhotoPrivacyLab
-              isCompleted={completedLabs.includes('photo')}
-              onComplete={() => onCompleteLab('photo')}
             />
           )}
           {activeLab === 'bugbounty' && (
@@ -297,12 +428,12 @@ export function MiniLabSection({
 
           <div className="pt-5 border-t border-[#EDF3EF]">
             <div className="flex items-center justify-between text-xs font-semibold text-[#132620]">
-              <span>Tableau des défis</span>
+              <span>Tableau des {LAB_META.length} défis</span>
               <span className="tabular-nums text-[#5A6E66]">
                 {completedLabs.length} / {LAB_META.length}
               </span>
             </div>
-            <ul className="mt-3 space-y-1.5">
+            <ul className="mt-3 space-y-1">
               {LAB_META.map((item) => {
                 const done = completedLabs.includes(item.id);
                 return (

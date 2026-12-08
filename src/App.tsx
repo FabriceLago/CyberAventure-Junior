@@ -43,7 +43,7 @@ const NAV_ITEMS: { id: AppView; label: string; icon: typeof LayoutDashboard }[] 
   { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
   { id: 'parcours', label: 'Parcours (4 îles)', icon: Compass },
   { id: 'plateformes', label: 'Plateformes (9)', icon: Layers },
-  { id: 'labo', label: 'Mini-Labo (9)', icon: FlaskConical },
+  { id: 'labo', label: 'Mini-Labo (13)', icon: FlaskConical },
   { id: 'atelier', label: 'Atelier & Séances', icon: Wrench },
   { id: 'parent', label: 'Guide parent', icon: ShieldCheck },
 ];
@@ -187,6 +187,58 @@ export default function App() {
 
   const handleResetProgress = () => {
     setProgress(DEFAULT_PROGRESS);
+  };
+
+  const handleExportProgress = () => {
+    const payload = {
+      app: 'CyberAventure Junior',
+      exportedAt: new Date().toISOString(),
+      progress,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    const safeName = (progress.explorerName.trim() || 'explorateur')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-');
+    link.download = `cyberaventure-carnet-${safeName}.json`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
+  const handleImportProgress = async (
+    file: File
+  ): Promise<{ ok: boolean; message: string }> => {
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text) as { progress?: Partial<StoredProgress> } & Partial<StoredProgress>;
+      const source = parsed.progress ?? parsed;
+      if (!source || typeof source !== 'object') {
+        return { ok: false, message: 'Ce fichier ne contient pas de sauvegarde CyberAventure.' };
+      }
+      const next: StoredProgress = {
+        completedMilestones: Array.isArray(source.completedMilestones)
+          ? source.completedMilestones
+          : [],
+        triedPlatforms: Array.isArray(source.triedPlatforms) ? source.triedPlatforms : [],
+        completedLabs: Array.isArray(source.completedLabs) ? source.completedLabs : [],
+        checkedCharterIds: Array.isArray(source.checkedCharterIds)
+          ? source.checkedCharterIds
+          : [],
+        checkedHomeIds: Array.isArray(source.checkedHomeIds) ? source.checkedHomeIds : [],
+        explorerName: typeof source.explorerName === 'string' ? source.explorerName : '',
+      };
+      setProgress(next);
+      return {
+        ok: true,
+        message: `Carnet restauré (${next.completedLabs.length} défis et ${next.completedMilestones.length} objectifs).`,
+      };
+    } catch {
+      return { ok: false, message: 'Fichier JSON invalide : vérifiez qu’il s’agit bien d’une sauvegarde exportée.' };
+    }
   };
 
   const currentNav = NAV_ITEMS.find((item) => item.id === activeView) ?? NAV_ITEMS[0];
@@ -394,6 +446,8 @@ export default function App() {
                 setProgress((prev) => ({ ...prev, explorerName: name }))
               }
               completedLabs={progress.completedLabs}
+              onExportProgress={handleExportProgress}
+              onImportProgress={handleImportProgress}
             />
           )}
         </main>

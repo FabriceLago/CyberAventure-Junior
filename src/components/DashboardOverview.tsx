@@ -1,5 +1,6 @@
 import {
   ArrowRight,
+  Award,
   Check,
   Compass,
   FlaskConical,
@@ -14,6 +15,7 @@ import {
   PLATFORMS,
 } from '../data/cyberData';
 import { HOME_SECURITY_CHECKLIST } from '../data/extraContent';
+import { SPECIALTY_BADGES } from '../data/badges';
 import { LAB_META, type LabId } from './MiniLabSection';
 import { ResilientImage } from './ResilientImage';
 
@@ -51,33 +53,40 @@ export function DashboardOverview({
     checkedCharterIds.length +
     checkedHomeIds.length;
   const overallPct = Math.round((earnedPoints / totalPoints) * 100);
+  const earnedBadgesCount = SPECIALTY_BADGES.filter((b) =>
+    b.isEarned(completedLabs, checkedCharterIds)
+  ).length;
 
-  // 4 Skill Pillars computed from actual user progress
+  // 4 Skill Pillars computed from all 13 real labs
   const pillars = [
     {
-      label: 'Réflexes & Vie privée',
-      sublabel: 'Mots de passe, Phishing, EXIF',
-      done: (['password', 'phishing', 'photo'] as LabId[]).filter((id) =>
+      label: 'Réflexes & Protection web',
+      sublabel: 'Mots de passe, Phishing, URL, 2FA, EXIF',
+      done: (['password', 'phishing', 'url', 'twofactor', 'photo'] as LabId[]).filter((id) =>
         completedLabs.includes(id)
       ).length,
-      total: 3,
+      total: 5,
     },
     {
-      label: 'Logique & Blocs',
-      sublabel: 'Pare-feu, César, Scratch',
-      done: (['firewall', 'cipher'] as LabId[]).filter((id) => completedLabs.includes(id)).length,
+      label: 'Cryptographie & Secrets',
+      sublabel: 'César, AES-GCM HTTPS, SHA-256, Stégano',
+      done: (['cipher', 'https', 'sha256', 'stego'] as LabId[]).filter((id) =>
+        completedLabs.includes(id)
+      ).length,
+      total: 4,
+    },
+    {
+      label: 'Logique & Défense jeu',
+      sublabel: 'Pare-feu Blocs, Faille Bug Bounty',
+      done: (['firewall', 'bugbounty'] as LabId[]).filter((id) =>
+        completedLabs.includes(id)
+      ).length,
       total: 2,
     },
     {
-      label: 'Code & Bug Bounty',
-      sublabel: 'Faille du jeu, CTF Junior',
-      done: (['bugbounty', 'ctf'] as LabId[]).filter((id) => completedLabs.includes(id)).length,
-      total: 2,
-    },
-    {
-      label: 'Réseau & Linux',
-      sublabel: 'HTTP/HTTPS, Mini-Terminal',
-      done: (['https', 'terminal'] as LabId[]).filter((id) => completedLabs.includes(id)).length,
+      label: 'CTF & Terminal Linux',
+      sublabel: 'CTF Junior, Mini-Terminal',
+      done: (['ctf', 'terminal'] as LabId[]).filter((id) => completedLabs.includes(id)).length,
       total: 2,
     },
   ];
@@ -272,7 +281,7 @@ export function DashboardOverview({
                 Progression par pilier de cybersécurité
               </h2>
               <p className="text-xs text-[#5A6E66] mt-0.5">
-                Calculée en direct à partir des 9 défis validés dans le Mini-Labo
+                Calculée en direct à partir des {LAB_META.length} défis validés dans le Mini-Labo
               </p>
             </div>
             <button
@@ -280,7 +289,7 @@ export function DashboardOverview({
               onClick={() => onNavigate('labo')}
               className="text-xs font-semibold text-[#168061] hover:text-[#0F5C45] cursor-pointer whitespace-nowrap shrink-0"
             >
-              Voir les 9 défis
+              Voir les {LAB_META.length} défis
             </button>
           </div>
 
@@ -386,6 +395,64 @@ export function DashboardOverview({
         </div>
       </div>
 
+      {/* Specialty Badges Panel */}
+      <div className="bg-white border border-[#E2ECE7] rounded-2xl p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-[#132620]">Badges de spécialité</h2>
+            <p className="text-xs text-[#5A6E66] mt-0.5">
+              Débloqués automatiquement en combinant les défis du Mini-Labo et la Charte éthique
+            </p>
+          </div>
+          <span className="text-xs font-mono font-semibold text-[#168061] tabular-nums">
+            {earnedBadgesCount} / {SPECIALTY_BADGES.length} débloqués
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+          {SPECIALTY_BADGES.map((badge) => {
+            const earned = badge.isEarned(completedLabs, checkedCharterIds);
+            return (
+              <div
+                key={badge.id}
+                className={`rounded-xl border p-4 flex items-start gap-3.5 transition-colors ${
+                  earned
+                    ? 'bg-[#E6F4EE]/60 border-[#B6D9CA]'
+                    : 'bg-[#F7FAF8] border-[#E2ECE7]'
+                }`}
+              >
+                <span
+                  className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                    earned
+                      ? 'bg-[#168061] text-white'
+                      : 'bg-white border border-[#DCE8E2] text-[#8CA098]'
+                  }`}
+                  aria-hidden="true"
+                >
+                  <Award className="w-4 h-4" />
+                </span>
+                <div className="min-w-0">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-sm font-semibold text-[#132620] truncate">{badge.title}</p>
+                    <span
+                      className={`text-[11px] font-semibold shrink-0 ${
+                        earned ? 'text-[#168061]' : 'text-[#5A6E66]'
+                      }`}
+                    >
+                      {earned ? 'Débloqué' : 'En cours'}
+                    </span>
+                  </div>
+                  <p className="mt-1 text-xs text-[#5A6E66] leading-relaxed">{badge.description}</p>
+                  <p className="mt-1.5 text-[11px] font-medium text-[#0F5C45]">
+                    {badge.requirementLabel}
+                  </p>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Bottom Data Monitoring Row: Starter Platforms Table + Quick Mini-Labo Launcher */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         {/* Left: Compact Platforms Monitoring Table */}
@@ -462,7 +529,7 @@ export function DashboardOverview({
             <div>
               <h2 className="text-lg font-bold text-[#132620]">Accès rapide Mini-Labo</h2>
               <p className="text-xs text-[#5A6E66] mt-0.5">
-                9 défis jouables sans création de compte
+                {LAB_META.length} défis jouables sans création de compte
               </p>
             </div>
             <span className="text-xs font-mono font-semibold text-[#168061] tabular-nums">
@@ -482,7 +549,7 @@ export function DashboardOverview({
                 >
                   <div className="flex items-center gap-2.5 min-w-0">
                     <span className="font-mono text-[11px] text-[#5A6E66] tabular-nums w-5 shrink-0">
-                      0{idx + 1}
+                      {String(idx + 1).padStart(2, '0')}
                     </span>
                     <span className="text-xs font-medium text-[#132620] truncate">
                       {lab.shortTitle}
