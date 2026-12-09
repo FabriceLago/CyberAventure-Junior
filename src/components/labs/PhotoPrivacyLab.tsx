@@ -15,6 +15,7 @@ import {
   stripExifAndDownload,
   type ParsedExifReport,
 } from '../../utils/exifParser';
+import { validateImageUpload } from '../../utils/fileValidation';
 import { ResilientImage } from '../ResilientImage';
 
 interface PhotoPrivacyLabProps {
@@ -78,6 +79,7 @@ export function PhotoPrivacyLab({ isCompleted, onComplete }: PhotoPrivacyLabProp
   // Real local file EXIF inspector state
   const [localPreview, setLocalPreview] = useState<string | null>(null);
   const [localReport, setLocalReport] = useState<ParsedExifReport | null>(null);
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [isDownloadingClean, setIsDownloadingClean] = useState(false);
 
   useEffect(() => {
@@ -116,6 +118,14 @@ export function PhotoPrivacyLab({ isCompleted, onComplete }: PhotoPrivacyLabProp
     const file = e.target.files?.[0];
     if (!file) return;
 
+    setUploadError(null);
+    const check = await validateImageUpload(file);
+    if (!check.ok) {
+      setUploadError(check.error || 'Fichier image refusé.');
+      e.target.value = '';
+      return;
+    }
+
     if (localPreview) {
       URL.revokeObjectURL(localPreview);
     }
@@ -123,6 +133,7 @@ export function PhotoPrivacyLab({ isCompleted, onComplete }: PhotoPrivacyLabProp
     const { report, previewUrl } = await inspectLocalImageFile(file);
     setLocalPreview(previewUrl);
     setLocalReport(report);
+    e.target.value = '';
   };
 
   const handleDownloadStripped = async () => {
@@ -317,7 +328,7 @@ export function PhotoPrivacyLab({ isCompleted, onComplete }: PhotoPrivacyLabProp
             <Upload className="w-6 h-6 text-[#168061]" aria-hidden="true" />
             <div>
               <p className="text-sm font-semibold text-[#132620]">
-                Choisir une photo JPEG / PNG sur cet appareil
+                Choisir une photo JPEG / PNG / WebP (max 5 Mo)
               </p>
               <p className="text-xs text-[#5A6E66] mt-0.5">
                 Lecture binaire 100 % locale dans le navigateur — aucune image n’est envoyée en
@@ -326,11 +337,16 @@ export function PhotoPrivacyLab({ isCompleted, onComplete }: PhotoPrivacyLabProp
             </div>
             <input
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               onChange={handlePickLocalFile}
               className="sr-only"
             />
           </label>
+          {uploadError && (
+            <p className="text-xs font-semibold text-[#B42318]" role="status">
+              {uploadError}
+            </p>
+          )}
 
           {localReport && localPreview && (
             <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-start">

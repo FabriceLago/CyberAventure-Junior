@@ -11,6 +11,7 @@ import {
   Shuffle,
   Clock,
   Sparkles,
+  Swords,
 } from 'lucide-react';
 import {
   ETHICAL_CHARTER,
@@ -26,6 +27,8 @@ import {
 import { SPECIALTY_BADGES } from '../data/badges';
 import { LAB_META, type LabId } from './MiniLabSection';
 import { ResilientImage } from './ResilientImage';
+import { ReadAloudButton } from './ReadAloudButton';
+import type { CreationEntry, DuelStats, SessionLogEntry } from '../types/progress';
 
 export type AppView = 'dashboard' | 'parcours' | 'plateformes' | 'labo' | 'atelier' | 'parent';
 
@@ -36,10 +39,14 @@ interface DashboardOverviewProps {
   triedPlatforms: string[];
   checkedCharterIds: string[];
   checkedHomeIds: string[];
+  creations: CreationEntry[];
+  duelStats: DuelStats;
+  sessionHistory: SessionLogEntry[];
   onNavigate: (view: AppView) => void;
   onLaunchLab: (labId: LabId) => void;
   onSelectPlatform: (platformId: string) => void;
   onOpenGlossary: () => void;
+  onOpenDuel: () => void;
 }
 
 export function DashboardOverview({
@@ -49,10 +56,14 @@ export function DashboardOverview({
   triedPlatforms,
   checkedCharterIds,
   checkedHomeIds,
+  creations,
+  duelStats,
+  sessionHistory,
   onNavigate,
   onLaunchLab,
   onSelectPlatform,
   onOpenGlossary,
+  onOpenDuel,
 }: DashboardOverviewProps) {
   const daySeed = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
   const [dailyIdx, setDailyIdx] = useState(daySeed % DAILY_EXPRESS_CHALLENGES.length);
@@ -71,11 +82,12 @@ export function DashboardOverview({
     b.isEarned(completedLabs, checkedCharterIds)
   ).length;
 
-  // 4 Skill Pillars computed from all 17 real labs
+  // 4 Skill Pillars computed from all 20 real labs
   const pillars = [
     {
       label: 'Réflexes, Tablette & Esprit critique',
-      sublabel: 'Mots de passe, Phishing, URL, 2FA, EXIF, Applis, Wi-Fi, QR, Vrai/Truqué',
+      sublabel:
+        'Mots de passe, Phishing, URL, 2FA, EXIF, Applis, Wi-Fi, QR, Vrai/Truqué, Sauve l’École, Avatar, Coffre',
       done: (
         [
           'password',
@@ -87,9 +99,12 @@ export function DashboardOverview({
           'wifi',
           'qrcode',
           'fakevsreal',
+          'story',
+          'avatar',
+          'backup',
         ] as LabId[]
       ).filter((id) => completedLabs.includes(id)).length,
-      total: 9,
+      total: 12,
     },
     {
       label: 'Cryptographie & Secrets',
@@ -176,6 +191,14 @@ export function DashboardOverview({
             >
               <Clock className="w-3.5 h-3.5 text-[#168061]" aria-hidden="true" />
               <span>Séance 15–20 min</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenDuel}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#132620] bg-[#F3F7F5] hover:bg-[#E6F4EE] border border-[#DCE8E2] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Swords className="w-3.5 h-3.5 text-[#168061]" aria-hidden="true" />
+              <span>Duel &amp; Créations</span>
             </button>
             <button
               type="button"
@@ -320,17 +343,23 @@ export function DashboardOverview({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => {
-              setDailyIdx((prev) => (prev + 1) % DAILY_EXPRESS_CHALLENGES.length);
-              setDailyPicked(null);
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#168061] hover:bg-[#E6F4EE] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-          >
-            <Shuffle className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Autre défi express</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <ReadAloudButton
+              compact
+              text={`Défi express du jour, ${activeDaily.theme}. ${activeDaily.question}`}
+            />
+            <button
+              type="button"
+              onClick={() => {
+                setDailyIdx((prev) => (prev + 1) % DAILY_EXPRESS_CHALLENGES.length);
+                setDailyPicked(null);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#168061] hover:bg-[#E6F4EE] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Shuffle className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Autre défi express</span>
+            </button>
+          </div>
         </div>
 
         <p className="text-sm font-medium text-[#132620] leading-relaxed">{activeDaily.question}</p>
@@ -507,6 +536,95 @@ export function DashboardOverview({
             Voir le diplôme et la charte éthique
           </button>
         </div>
+      </div>
+
+      {/* 14-Day Session Rhythm & Family Activity Tracker */}
+      <div className="bg-white border border-[#E2ECE7] rounded-2xl p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="text-lg font-bold text-[#132620]">
+              Rythme des séances (14 derniers jours)
+            </h2>
+            <p className="text-xs text-[#5A6E66] mt-0.5">
+              Objectif conseillé à 9 ans : 2 séances courtes de 15 à 20 min par semaine
+            </p>
+          </div>
+          <div className="flex items-center gap-4 text-xs tabular-nums">
+            <span className="text-[#5A6E66]">
+              Séances : <strong className="text-[#168061]">{sessionHistory.length}</strong>
+            </span>
+            <span className="text-[#5A6E66]">
+              Créations : <strong className="text-[#132620]">{creations.length}</strong>
+            </span>
+            <span className="text-[#5A6E66]">
+              Duels : <strong className="text-[#132620]">{duelStats.gamesPlayed}</strong>
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-7 sm:grid-cols-14 gap-2">
+          {Array.from({ length: 14 }, (_, idx) => {
+            const date = new Date();
+            date.setDate(date.getDate() - (13 - idx));
+            const iso = date.toISOString().slice(0, 10);
+            const daySessions = sessionHistory.filter((s) => s.dateIso === iso);
+            const active = daySessions.length > 0;
+            const dayNum = date.getDate();
+            const weekday = date
+              .toLocaleDateString('fr-FR', { weekday: 'short' })
+              .replace('.', '')
+              .slice(0, 2);
+
+            return (
+              <div
+                key={iso}
+                title={
+                  active
+                    ? `${iso} : ${daySessions.map((s) => `${s.title} (${s.minutes} min)`).join(', ')}`
+                    : `${iso} : aucune séance enregistrée`
+                }
+                className={`rounded-xl border p-2 text-center transition-colors ${
+                  active
+                    ? 'bg-[#168061] border-[#168061] text-white'
+                    : 'bg-[#F7FAF8] border-[#E2ECE7] text-[#5A6E66]'
+                }`}
+              >
+                <p className="text-[10px] uppercase opacity-80">{weekday}</p>
+                <p className="mt-0.5 font-mono text-xs font-bold tabular-nums">{dayNum}</p>
+              </div>
+            );
+          })}
+        </div>
+
+        {sessionHistory.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#EDF3EF] text-xs text-[#5A6E66]">
+            <span>
+              Dernière séance :{' '}
+              <strong className="text-[#132620]">{sessionHistory[0].title}</strong> (
+              {sessionHistory[0].minutes} min · {sessionHistory[0].dateIso})
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigate('atelier')}
+              className="font-semibold text-[#168061] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Lancer une nouvelle séance
+            </button>
+          </div>
+        ) : (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#EDF3EF] text-xs text-[#5A6E66]">
+            <span>
+              Aucune séance enregistrée pour le moment : démarrez le minuteur 15 min dans l’Atelier !
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigate('atelier')}
+              className="font-semibold text-[#168061] hover:underline cursor-pointer whitespace-nowrap shrink-0"
+            >
+              Ouvrir le minuteur 15–20 min
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Specialty Badges Panel */}

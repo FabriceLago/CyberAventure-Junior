@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="CyberAventure Junior">
+  <rect width="512" height="512" rx="112" fill="#168061" />
+  <path
+    d="M256 96L128 148v104c0 88 54 166 128 192 74-26 128-104 128-192V148L256 96z"
+    fill="#E6F4EE"
+  />
+  <path
+    d="M256 132l-96 39v81c0 68 41 128 96 150 55-22 96-82 96-150v-81l-96-39z"
+    fill="#168061"
+  />
+  <path
+    d="M214 258l28 28 58-64"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-width="26"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

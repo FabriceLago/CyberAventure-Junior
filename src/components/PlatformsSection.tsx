@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Check, ExternalLink, ChevronDown, ChevronUp } from 'lucide-react';
 import { PLATFORMS, type PlatformCategory } from '../data/cyberData';
+import { safeExternalHttpsUrl } from '../utils/fileValidation';
 
 interface PlatformsSectionProps {
   selectedPlatformId: string | null;
@@ -165,7 +166,7 @@ export function PlatformsSection({
                     {isTried ? 'Déjà testé' : 'Marquer testé'}
                   </button>
                   <a
-                    href={platform.url}
+                    href={safeExternalHttpsUrl(platform.url)}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-xs font-semibold text-[#168061] hover:text-[#0F5C45] px-2.5 py-2 rounded-lg hover:bg-[#E6F4EE] transition-colors whitespace-nowrap shrink-0"

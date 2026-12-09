@@ -5,6 +5,7 @@ import {
   drawCoverCardToCanvas,
   encodeMessageIntoCanvas,
 } from '../../utils/stegoLsb';
+import { validateImageUpload } from '../../utils/fileValidation';
 
 interface StegoLabProps {
   isCompleted: boolean;
@@ -18,6 +19,7 @@ export function StegoLab({ isCompleted, onComplete }: StegoLabProps) {
   const [encodedUrl, setEncodedUrl] = useState<string | null>(null);
   const [decodedResult, setDecodedResult] = useState<string | null>(null);
   const [decodeStatus, setDecodeStatus] = useState<'idle' | 'found' | 'not_found'>('idle');
+  const [uploadError, setUploadError] = useState<string | null>(null);
   const [hasEncoded, setHasEncoded] = useState(false);
 
   useEffect(() => {
@@ -61,11 +63,19 @@ export function StegoLab({ isCompleted, onComplete }: StegoLabProps) {
   const handleUploadPngToDecode = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setUploadError(null);
+    const check = await validateImageUpload(file, { pngOnly: true });
+    if (!check.ok) {
+      setUploadError(check.error || 'Fichier PNG refusé.');
+      e.target.value = '';
+      return;
+    }
     const objectUrl = URL.createObjectURL(file);
     try {
       await handleDecodeUrl(objectUrl);
     } finally {
       URL.revokeObjectURL(objectUrl);
+      e.target.value = '';
     }
   };
 
@@ -187,7 +197,7 @@ export function StegoLab({ isCompleted, onComplete }: StegoLabProps) {
             <label className="flex flex-col items-center justify-center gap-2 p-5 rounded-xl border-2 border-dashed border-[#C5D6CE] bg-[#F7FAF8] hover:bg-[#E6F4EE]/50 transition-colors cursor-pointer text-center">
               <Upload className="w-5 h-5 text-[#168061]" aria-hidden="true" />
               <span className="text-xs font-semibold text-[#132620]">
-                Importer un PNG secret depuis l’appareil
+                Importer un PNG secret (max 5 Mo)
               </span>
               <input
                 type="file"
@@ -211,6 +221,11 @@ export function StegoLab({ isCompleted, onComplete }: StegoLabProps) {
               </span>
             </button>
           </div>
+          {uploadError && (
+            <p className="text-xs font-semibold text-[#B42318]" role="status">
+              {uploadError}
+            </p>
+          )}
 
           {decodeStatus === 'found' && decodedResult !== null && (
             <div className="p-4 rounded-xl bg-[#E6F4EE] border border-[#B6D9CA] space-y-1.5">

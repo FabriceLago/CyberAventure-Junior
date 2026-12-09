@@ -1,5 +1,18 @@
 import { useState } from 'react';
-import { Check, ShieldCheck, Printer, ArrowRight, Award, Download, Upload } from 'lucide-react';
+import {
+  Check,
+  ShieldCheck,
+  Printer,
+  ArrowRight,
+  Award,
+  Download,
+  Upload,
+  Lock,
+  Unlock,
+  Users,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import {
   ETHICAL_CHARTER,
   FOUR_WEEK_PLAN,
@@ -10,6 +23,9 @@ import { HOME_SECURITY_CHECKLIST, UNPLUGGED_CARDS } from '../data/extraContent';
 import { SPECIALTY_BADGES } from '../data/badges';
 import { ResilientImage } from './ResilientImage';
 import { LAB_META, type LabId } from './MiniLabSection';
+import { ParentAccountSecurityCard } from './ParentAccountSecurityCard';
+import type { ChildProfile, StoredProgress } from '../types/progress';
+import { hashPinSha256 } from '../utils/kidAudio';
 
 interface ParentGuideSectionProps {
   checkedCharterIds: string[];
@@ -19,8 +35,19 @@ interface ParentGuideSectionProps {
   explorerName: string;
   onExplorerNameChange: (name: string) => void;
   completedLabs: LabId[];
+  currentProgress: StoredProgress;
+  onApplyServerProgress: (serverProgress: Partial<StoredProgress>) => void;
+  onAuthSessionChange: (state: { authenticated: boolean; csrfToken: string | null }) => void;
   onExportProgress: () => void;
   onImportProgress: (file: File) => Promise<{ ok: boolean; message: string }>;
+  parentPinEnabled: boolean;
+  onSetParentPinHash: (hash: string | null) => void;
+  onLockParentSpace: () => void;
+  profiles: ChildProfile[];
+  activeProfileId: string;
+  onSwitchProfile: (id: string) => void;
+  onAddProfile: (name: string) => void;
+  onDeleteProfile: (id: string) => void;
 }
 
 export function ParentGuideSection({
@@ -31,14 +58,48 @@ export function ParentGuideSection({
   explorerName,
   onExplorerNameChange,
   completedLabs,
+  currentProgress,
+  onApplyServerProgress,
+  onAuthSessionChange,
   onExportProgress,
   onImportProgress,
+  parentPinEnabled,
+  onSetParentPinHash,
+  onLockParentSpace,
+  profiles,
+  activeProfileId,
+  onSwitchProfile,
+  onAddProfile,
+  onDeleteProfile,
 }: ParentGuideSectionProps) {
   const [cardIndex, setCardIndex] = useState(0);
   const [showCardTip, setShowCardTip] = useState(false);
   const [importFeedback, setImportFeedback] = useState<{ ok: boolean; message: string } | null>(
     null
   );
+  const [newPin, setNewPin] = useState('');
+  const [pinFeedback, setPinFeedback] = useState<string | null>(null);
+  const [newChildName, setNewChildName] = useState('');
+
+  const handleSavePin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^\d{4}$/.test(newPin)) {
+      setPinFeedback('Choisissez exactement 4 chiffres (ex. 2580).');
+      return;
+    }
+    const hash = await hashPinSha256(newPin);
+    onSetParentPinHash(hash);
+    setNewPin('');
+    setPinFeedback('Code PIN parent activé (stocké sous forme d’empreinte SHA-256).');
+  };
+
+  const handleCreateProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = newChildName.replace(/[\u0000-\u001F\u007F<>]/g, '').trim().slice(0, 24);
+    if (!cleaned) return;
+    onAddProfile(cleaned);
+    setNewChildName('');
+  };
 
   const allCharterChecked = checkedCharterIds.length === ETHICAL_CHARTER.length;
   const activeCard = UNPLUGGED_CARDS[cardIndex];
@@ -387,18 +448,199 @@ export function ParentGuideSection({
         </div>
       </div>
 
+      {/* Mode Enfant seul (PIN Parent) & Multi-profils enfants */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 no-print">
+        {/* Parent PIN Lock Card */}
+        <div className="bg-white border border-[#E2ECE7] rounded-2xl p-6 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold text-[#168061]">
+                Mode Enfant seul · Protection des réglages
+              </p>
+              <h2 className="mt-1 text-lg font-bold text-[#132620]">
+                Verrou PIN Parent (4 chiffres)
+              </h2>
+              <p className="mt-1 text-xs text-[#5A6E66] leading-relaxed">
+                Activez un code à 4 chiffres pour empêcher votre enfant d’ouvrir le Guide parent ou
+                de réinitialiser son carnet par erreur.
+              </p>
+            </div>
+            <span
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
+                parentPinEnabled
+                  ? 'bg-[#E6F4EE] text-[#168061]'
+                  : 'bg-[#F3F7F5] text-[#5A6E66]'
+              }`}
+              aria-hidden="true"
+            >
+              {parentPinEnabled ? <Lock className="w-4 h-4" /> : <Unlock className="w-4 h-4" />}
+            </span>
+          </div>
+
+          <form onSubmit={(e) => void handleSavePin(e)} className="flex flex-wrap items-center gap-2.5">
+            <input
+              type="password"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              maxLength={4}
+              value={newPin}
+              onChange={(e) => {
+                setNewPin(e.target.value.replace(/\D/g, '').slice(0, 4));
+                setPinFeedback(null);
+              }}
+              placeholder={parentPinEnabled ? 'Nouveau PIN (4 ch.)' : 'Ex. 2580'}
+              aria-label="Code PIN parent à 4 chiffres"
+              className="px-3.5 py-2 text-xs font-mono tracking-widest rounded-xl border border-[#C5D6CE] bg-[#F7FAF8] text-[#132620] focus:outline-none focus:ring-2 focus:ring-[#168061] w-44"
+            />
+            <button
+              type="submit"
+              className="px-4 py-2 text-xs font-semibold text-white bg-[#168061] hover:bg-[#11694F] rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
+            >
+              {parentPinEnabled ? 'Modifier le PIN' : 'Activer le verrou'}
+            </button>
+            {parentPinEnabled && (
+              <>
+                <button
+                  type="button"
+                  onClick={onLockParentSpace}
+                  className="px-3.5 py-2 text-xs font-semibold text-[#0F5C45] bg-[#E6F4EE] hover:bg-[#D6EFE3] rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  Passer en mode Enfant
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSetParentPinHash(null);
+                    setPinFeedback('Verrou PIN désactivé.');
+                  }}
+                  className="px-3 py-2 text-xs font-medium text-[#5A6E66] hover:text-[#B42318] rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  Retirer
+                </button>
+              </>
+            )}
+          </form>
+
+          {pinFeedback && (
+            <p role="status" className="text-xs font-semibold text-[#0F5C45]">
+              {pinFeedback}
+            </p>
+          )}
+        </div>
+
+        {/* Multi-child Profiles Manager Card */}
+        <div className="bg-white border border-[#E2ECE7] rounded-2xl p-6 space-y-4">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <p className="text-xs font-semibold text-[#168061]">
+                Fratrie · Jusqu’à 4 carnets indépendants
+              </p>
+              <h2 className="mt-1 text-lg font-bold text-[#132620]">Profils enfants</h2>
+              <p className="mt-1 text-xs text-[#5A6E66] leading-relaxed">
+                Chaque enfant dispose de ses propres défis validés, badges, créations et scores de
+                duel sur cet appareil.
+              </p>
+            </div>
+            <span className="w-9 h-9 rounded-xl bg-[#E6F4EE] text-[#168061] flex items-center justify-center shrink-0">
+              <Users className="w-4 h-4" aria-hidden="true" />
+            </span>
+          </div>
+
+          <div className="space-y-2">
+            {profiles.map((prof, idx) => {
+              const isCurrent = prof.id === activeProfileId;
+              const label = prof.progress.explorerName.trim() || `Explorateur ${idx + 1}`;
+              return (
+                <div
+                  key={prof.id}
+                  className={`flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl border text-xs ${
+                    isCurrent
+                      ? 'bg-[#E6F4EE]/70 border-[#B6D9CA]'
+                      : 'bg-[#F7FAF8] border-[#E2ECE7]'
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() => onSwitchProfile(prof.id)}
+                    className="flex-1 text-left cursor-pointer min-w-0"
+                  >
+                    <span className="font-semibold text-[#132620]">{label}</span>
+                    <span className="ml-2 text-[#5A6E66] tabular-nums">
+                      {prof.progress.completedLabs.length}/{LAB_META.length} défis ·{' '}
+                      {prof.progress.creations.length} création
+                      {prof.progress.creations.length > 1 ? 's' : ''}
+                    </span>
+                  </button>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {isCurrent ? (
+                      <span className="font-semibold text-[#168061]">Actif</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => onSwitchProfile(prof.id)}
+                        className="font-semibold text-[#0F5C45] hover:underline cursor-pointer"
+                      >
+                        Choisir
+                      </button>
+                    )}
+                    {profiles.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => onDeleteProfile(prof.id)}
+                        aria-label={`Supprimer le profil ${label}`}
+                        className="p-1 text-[#5A6E66] hover:text-[#B42318] rounded cursor-pointer"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {profiles.length < 4 && (
+            <form onSubmit={handleCreateProfile} className="flex items-center gap-2">
+              <input
+                type="text"
+                maxLength={24}
+                value={newChildName}
+                onChange={(e) => setNewChildName(e.target.value)}
+                placeholder="Prénom ou pseudo (ex. Mia)"
+                aria-label="Ajouter un profil enfant"
+                className="flex-1 px-3 py-2 text-xs rounded-xl border border-[#C5D6CE] bg-white text-[#132620] focus:outline-none focus:ring-2 focus:ring-[#168061]"
+              />
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#168061] hover:bg-[#11694F] rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Ajouter</span>
+              </button>
+            </form>
+          )}
+        </div>
+      </div>
+
+      {/* Authenticated Parent Account, Server DB Sync & Admin Security Monitoring */}
+      <ParentAccountSecurityCard
+        currentProgress={currentProgress}
+        onApplyServerProgress={onApplyServerProgress}
+        onAuthSessionChange={onAuthSessionChange}
+      />
+
       {/* JSON Backup / Transfer Progress Panel */}
       <div className="bg-white border border-[#E2ECE7] rounded-2xl p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5 no-print">
         <div className="max-w-2xl">
           <p className="text-xs font-semibold text-[#168061]">
-            Sauvegarde locale · Sans compte ni serveur
+            Sauvegarde locale complète · Défis, créations, duel &amp; séances
           </p>
           <h2 className="mt-1 text-lg font-bold text-[#132620]">
             Sauvegarder ou transférer son carnet de bord (.json)
           </h2>
           <p className="mt-1.5 text-sm text-[#5A6E66] leading-relaxed">
-            Exportez toute sa progression (défis, objectifs, charte et réglages maison) dans un
-            petit fichier JSON pour la restaurer sur un autre ordinateur ou une tablette.
+            Exportez toute sa progression (défis, objectifs, charte, créations, scores de duel et
+            séances) dans un fichier JSON pour la restaurer sur un autre ordinateur ou une tablette.
           </p>
           {importFeedback && (
             <p

@@ -12,6 +12,7 @@ import {
   Shuffle,
   ArrowRight,
   Search,
+  Swords,
 } from 'lucide-react';
 import {
   GLOSSARY_TERMS,
@@ -21,17 +22,43 @@ import {
   type ShortSessionPreset,
 } from '../data/extraContent';
 import type { LabId } from './MiniLabSection';
+import { ParentChildDuelCard } from './ParentChildDuelCard';
+import { CreationsLogCard } from './CreationsLogCard';
+import { ReadAloudButton } from './ReadAloudButton';
+import { playTimerDoneChime } from '../utils/kidAudio';
+import type { CreationEntry, DuelStats, SessionLogEntry } from '../types/progress';
+
+export type AtelierTab = 'projets' | 'seance' | 'lexique' | 'duel';
 
 interface AtelierLexiqueSectionProps {
   onLaunchLab: (labId: LabId) => void;
-  initialTab?: 'projets' | 'seance' | 'lexique';
+  initialTab?: AtelierTab;
+  explorerName?: string;
+  soundEnabled: boolean;
+  creations: CreationEntry[];
+  onAddCreation: (entry: CreationEntry) => void;
+  onRemoveCreation: (id: string) => void;
+  duelStats: DuelStats;
+  onRecordDuelResult: (childScore: number, parentScore: number) => void;
+  sessionHistory: SessionLogEntry[];
+  onLogSession: (title: string, minutes: number) => void;
 }
 
 export function AtelierLexiqueSection({
   onLaunchLab,
   initialTab = 'seance',
+  explorerName,
+  soundEnabled,
+  creations,
+  onAddCreation,
+  onRemoveCreation,
+  duelStats,
+  onRecordDuelResult,
+  sessionHistory,
+  onLogSession,
 }: AtelierLexiqueSectionProps) {
-  const [activeTab, setActiveTab] = useState<'projets' | 'seance' | 'lexique'>(initialTab);
+  const [activeTab, setActiveTab] = useState<AtelierTab>(initialTab);
+  const [sessionLoggedMsg, setSessionLoggedMsg] = useState<string | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState(GUIDED_PROJECTS[0].id);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
@@ -51,23 +78,26 @@ export function AtelierLexiqueSection({
   const [secondsLeft, setSecondsLeft] = useState(15 * 60);
   const [timerRunning, setTimerRunning] = useState(false);
 
+  const matchingSessions =
+    sessionTheme === 'all'
+      ? SHORT_SESSIONS
+      : SHORT_SESSIONS.filter((s) => s.theme === sessionTheme);
+  const activeSession = matchingSessions[sessionIdx % matchingSessions.length] ?? SHORT_SESSIONS[0];
+
   useEffect(() => {
     if (!timerRunning) return;
     if (secondsLeft <= 0) {
       setTimerRunning(false);
+      playTimerDoneChime(soundEnabled);
+      onLogSession(activeSession.title, durationMinutes);
+      setSessionLoggedMsg('Séance enregistrée dans le calendrier !');
       return;
     }
     const id = window.setInterval(() => {
       setSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
     }, 1000);
     return () => window.clearInterval(id);
-  }, [timerRunning, secondsLeft]);
-
-  const matchingSessions =
-    sessionTheme === 'all'
-      ? SHORT_SESSIONS
-      : SHORT_SESSIONS.filter((s) => s.theme === sessionTheme);
-  const activeSession = matchingSessions[sessionIdx % matchingSessions.length] ?? SHORT_SESSIONS[0];
+  }, [timerRunning, secondsLeft, soundEnabled, onLogSession, activeSession.title, durationMinutes]);
 
   const handleSelectDuration = (mins: 15 | 20) => {
     setDurationMinutes(mins);
@@ -116,18 +146,18 @@ export function AtelierLexiqueSection({
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
         <div className="max-w-2xl">
           <p className="text-xs font-medium text-[#168061] tracking-wide">
-            Fiches prêtes à l’emploi · Séances courtes, projets &amp; vocabulaire
+            Fiches prêtes à l’emploi · Séances courtes, duel, créations &amp; lexique
           </p>
           <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#132620]">
-            Atelier projets, séances 15–20 min et lexique illustré
+            Atelier projets, duel familial et lexique illustré
           </h1>
           <p className="mt-2.5 text-sm text-[#5A6E66] leading-relaxed">
-            Un générateur de séance courte avec minuteur doux pour encadrer le temps d’écran, des
-            recettes pas à pas pour Scratch et Roblox Studio, et un lexique sans jargon.
+            Séance guidée 15–20 min avec minuteur doux, fiches Scratch et Roblox Studio, duel
+            Parent vs Enfant avec carnet de créations, et lexique sans jargon.
           </p>
         </div>
 
-        {/* 3-Tab Segmented Switcher */}
+        {/* 4-Tab Segmented Switcher */}
         <div
           className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#E7F0EB] rounded-xl self-start lg:self-auto"
           role="tablist"
@@ -146,6 +176,20 @@ export function AtelierLexiqueSection({
           >
             <Clock className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Séance 15–20 min</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'duel'}
+            onClick={() => setActiveTab('duel')}
+            className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              activeTab === 'duel'
+                ? 'bg-white text-[#132620] shadow-xs'
+                : 'text-[#5A6E66] hover:text-[#132620]'
+            }`}
+          >
+            <Swords className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Duel &amp; Créations</span>
           </button>
           <button
             type="button"
@@ -345,6 +389,32 @@ export function AtelierLexiqueSection({
                 <span>Réinitialiser</span>
               </button>
             </div>
+
+            <div className="pt-4 border-t border-[#EDF3EF] space-y-2.5">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-[#5A6E66]">
+                  Séances enregistrées :{' '}
+                  <strong className="text-[#132620] tabular-nums">{sessionHistory.length}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onLogSession(activeSession.title, durationMinutes);
+                    playTimerDoneChime(soundEnabled);
+                    setSessionLoggedMsg(`Séance « ${activeSession.title} » ajoutée au suivi !`);
+                  }}
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#168061] hover:text-[#0F5C45] cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Valider la séance</span>
+                </button>
+              </div>
+              {sessionLoggedMsg && (
+                <p role="status" className="text-xs font-semibold text-[#0F5C45]">
+                  {sessionLoggedMsg}
+                </p>
+              )}
+            </div>
           </aside>
         </div>
       )}
@@ -512,13 +582,23 @@ export function AtelierLexiqueSection({
                 <span>Question orale parent-enfant</span>
               </div>
 
-              <div>
-                <p className="text-xs font-semibold text-[#168061]">
-                  Demande à ton fils d’expliquer avec ses propres mots :
-                </p>
-                <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-[#132620]">
-                  {currentQuizTerm.term}
-                </h2>
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-semibold text-[#168061]">
+                    Demande à ton fils d’expliquer avec ses propres mots :
+                  </p>
+                  <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-[#132620]">
+                    {currentQuizTerm.term}
+                  </h2>
+                </div>
+                <ReadAloudButton
+                  compact
+                  text={
+                    quizRevealed
+                      ? `${currentQuizTerm.term}. Comme ${currentQuizTerm.analogyTitle}. ${currentQuizTerm.simpleDefinition}`
+                      : `Peux-tu expliquer ce que veut dire ${currentQuizTerm.term} ?`
+                  }
+                />
               </div>
 
               {quizRevealed ? (
@@ -579,7 +659,13 @@ export function AtelierLexiqueSection({
                         </button>
                       )}
                     </div>
-                    <h2 className="text-lg font-bold text-[#132620]">{item.term}</h2>
+                    <div className="flex items-start justify-between gap-2">
+                      <h2 className="text-lg font-bold text-[#132620]">{item.term}</h2>
+                      <ReadAloudButton
+                        compact
+                        text={`${item.term}. Comme ${item.analogyTitle}. ${item.simpleDefinition}`}
+                      />
+                    </div>
                     <p className="text-sm font-semibold text-[#168061]">
                       Comme : {item.analogyTitle}
                     </p>
@@ -599,6 +685,21 @@ export function AtelierLexiqueSection({
               )}
             </div>
           )}
+        </div>
+      )}
+      {activeTab === 'duel' && (
+        <div className="space-y-6">
+          <ParentChildDuelCard
+            explorerName={explorerName}
+            duelStats={duelStats}
+            soundEnabled={soundEnabled}
+            onRecordDuelResult={onRecordDuelResult}
+          />
+          <CreationsLogCard
+            creations={creations}
+            onAddCreation={onAddCreation}
+            onRemoveCreation={onRemoveCreation}
+          />
         </div>
       )}
     </section>

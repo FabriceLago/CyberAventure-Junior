@@ -18,6 +18,9 @@ import {
   Wifi,
   QrCode,
   SearchCheck,
+  BookOpenCheck,
+  UserRound,
+  HardDriveDownload,
 } from 'lucide-react';
 import { PasswordLab } from './labs/PasswordLab';
 import { PhishingLab } from './labs/PhishingLab';
@@ -36,6 +39,9 @@ import { PermissionsLab } from './labs/PermissionsLab';
 import { WifiCafeLab } from './labs/WifiCafeLab';
 import { QrCodeLab } from './labs/QrCodeLab';
 import { FakeVsRealLab } from './labs/FakeVsRealLab';
+import { StoryMissionLab } from './labs/StoryMissionLab';
+import { AvatarPseudoLab } from './labs/AvatarPseudoLab';
+import { BackupVaultLab } from './labs/BackupVaultLab';
 
 export type LabId =
   | 'password'
@@ -54,7 +60,10 @@ export type LabId =
   | 'permissions'
   | 'wifi'
   | 'qrcode'
-  | 'fakevsreal';
+  | 'fakevsreal'
+  | 'story'
+  | 'avatar'
+  | 'backup';
 
 export type LabCategory = 'reflexes' | 'crypto' | 'code';
 
@@ -262,13 +271,55 @@ export const LAB_META: {
     bridgeNote: 'À prolonger sur Interland (La Rivière de la Réalité) et en famille.',
     icon: SearchCheck,
   },
+  {
+    id: 'story',
+    category: 'reflexes',
+    shortTitle: 'Sauve l’École !',
+    fullTitle: 'Aventure interactive — Mission : Sauve l’École !',
+    conceptTitle: 'Réunir tous ses réflexes dans une histoire',
+    conceptBody:
+      'Dans la vraie vie, les pièges arrivent souvent les uns après les autres : pop-up piégée, faux site, mot de passe trop simple, message d’un inconnu. Savoir garder son calme à chaque étape fait toute la différence.',
+    bridgeNote: 'Idéal à lire à deux (parent + enfant) comme un livre dont tu es le héros !',
+    icon: BookOpenCheck,
+  },
+  {
+    id: 'avatar',
+    category: 'reflexes',
+    shortTitle: 'Pseudo & Avatar',
+    fullTitle: 'Fabrique de Pseudo & Avatar Invincible PNG',
+    conceptTitle: 'Protéger son identité dans les jeux en ligne',
+    conceptBody:
+      'Un bon pseudo ne révèle jamais ton prénom, ton année de naissance, ta ville ou ton école. Associer un pseudo rigolo à un avatar dessiné au lieu d’une vraie photo te rend invisible pour les inconnus.',
+    bridgeNote: 'Télécharge ton avatar en vrai fichier PNG pour Scratch, Code.org ou Roblox.',
+    icon: UserRound,
+  },
+  {
+    id: 'backup',
+    category: 'reflexes',
+    shortTitle: 'Coffre de Secours',
+    fullTitle: 'Le Jeu du Coffre de Secours (Sauvegarde hors-ligne)',
+    conceptTitle: 'La règle magique contre les rançongiciels',
+    conceptBody:
+      'Un virus farceur (rançongiciel) bloque les fichiers de l’ordinateur pour demander une rançon. Si tu as copié tes trésors sur une clé USB débranchée hors-ligne, tu restaures tout gratuitement en un clic !',
+    bridgeNote: 'Réflexe d’expert (règle 3-2-1) à appliquer sur les projets Scratch et photos de famille.',
+    icon: HardDriveDownload,
+  },
 ];
 
 const LAB_FILTER_TABS: { id: 'all' | LabCategory; label: string }[] = [
   { id: 'all', label: `Tous (${LAB_META.length})` },
-  { id: 'reflexes', label: 'Réflexes & Web (9)' },
-  { id: 'crypto', label: 'Crypto & Secrets (4)' },
-  { id: 'code', label: 'Code & Linux (4)' },
+  {
+    id: 'reflexes',
+    label: `Réflexes & Web (${LAB_META.filter((l) => l.category === 'reflexes').length})`,
+  },
+  {
+    id: 'crypto',
+    label: `Crypto & Secrets (${LAB_META.filter((l) => l.category === 'crypto').length})`,
+  },
+  {
+    id: 'code',
+    label: `Code & Linux (${LAB_META.filter((l) => l.category === 'code').length})`,
+  },
 ];
 
 export function MiniLabSection({
@@ -296,9 +347,9 @@ export function MiniLabSection({
             Le Mini-Labo ({LAB_META.length} défis interactifs)
           </h1>
           <p className="mt-2 text-sm text-[#5A6E66] leading-relaxed">
-            Dix-sept mini-défis progressifs 100 % locaux dans le navigateur : permissions tablette,
-            Wi-Fi public, vrai générateur de QR codes, esprit critique, AES-GCM, SHA-256,
-            stéganographie PNG et terminal Linux.
+            Vingt mini-défis progressifs 100 % locaux dans le navigateur : aventure interactive,
+            fabrique d’avatar PNG, coffre de sauvegarde hors-ligne, permissions tablette, Wi-Fi
+            public, QR codes, AES-GCM, SHA-256, stéganographie PNG et terminal Linux.
           </p>
         </div>
 
@@ -486,6 +537,24 @@ export function MiniLabSection({
             <FakeVsRealLab
               isCompleted={completedLabs.includes('fakevsreal')}
               onComplete={() => onCompleteLab('fakevsreal')}
+            />
+          )}
+          {activeLab === 'story' && (
+            <StoryMissionLab
+              isCompleted={completedLabs.includes('story')}
+              onComplete={() => onCompleteLab('story')}
+            />
+          )}
+          {activeLab === 'avatar' && (
+            <AvatarPseudoLab
+              isCompleted={completedLabs.includes('avatar')}
+              onComplete={() => onCompleteLab('avatar')}
+            />
+          )}
+          {activeLab === 'backup' && (
+            <BackupVaultLab
+              isCompleted={completedLabs.includes('backup')}
+              onComplete={() => onCompleteLab('backup')}
             />
           )}
         </div>
