@@ -43,8 +43,8 @@ const NAV_ITEMS: { id: AppView; label: string; icon: typeof LayoutDashboard }[] 
   { id: 'dashboard', label: 'Tableau de bord', icon: LayoutDashboard },
   { id: 'parcours', label: 'Parcours (4 îles)', icon: Compass },
   { id: 'plateformes', label: 'Plateformes (9)', icon: Layers },
-  { id: 'labo', label: 'Mini-Labo (13)', icon: FlaskConical },
-  { id: 'atelier', label: 'Atelier & Séances', icon: Wrench },
+  { id: 'labo', label: 'Mini-Labo (17)', icon: FlaskConical },
+  { id: 'atelier', label: 'Atelier & Dico', icon: Wrench },
   { id: 'parent', label: 'Guide parent', icon: ShieldCheck },
 ];
 
@@ -75,6 +75,7 @@ export default function App() {
   const [activeView, setActiveView] = useState<AppView>('dashboard');
   const [selectedPlatformId, setSelectedPlatformId] = useState<string | null>('interland');
   const [activeLab, setActiveLab] = useState<LabId>('password');
+  const [atelierTab, setAtelierTab] = useState<'seance' | 'projets' | 'lexique'>('seance');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -170,6 +171,9 @@ export default function App() {
   };
 
   const navigateTo = (view: AppView) => {
+    if (view === 'atelier') {
+      setAtelierTab('seance');
+    }
     setActiveView(view);
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -183,6 +187,13 @@ export default function App() {
   const handleLaunchLab = (labId: LabId) => {
     setActiveLab(labId);
     navigateTo('labo');
+  };
+
+  const handleOpenGlossary = () => {
+    setAtelierTab('lexique');
+    setActiveView('atelier');
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleResetProgress = () => {
@@ -402,6 +413,7 @@ export default function App() {
               onNavigate={navigateTo}
               onLaunchLab={handleLaunchLab}
               onSelectPlatform={handleSelectPlatformAndOpen}
+              onOpenGlossary={handleOpenGlossary}
             />
           )}
 
@@ -432,7 +444,10 @@ export default function App() {
           )}
 
           {activeView === 'atelier' && (
-            <AtelierLexiqueSection onLaunchLab={handleLaunchLab} />
+            <AtelierLexiqueSection
+              onLaunchLab={handleLaunchLab}
+              initialTab={atelierTab}
+            />
           )}
 
           {activeView === 'parent' && (

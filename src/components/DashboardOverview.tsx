@@ -1,12 +1,16 @@
+import { useState } from 'react';
 import {
   ArrowRight,
   Award,
+  BookOpen,
   Check,
   Compass,
   FlaskConical,
   Layers,
   ShieldCheck,
+  Shuffle,
   Clock,
+  Sparkles,
 } from 'lucide-react';
 import {
   ETHICAL_CHARTER,
@@ -14,7 +18,11 @@ import {
   LEARNING_STAGES,
   PLATFORMS,
 } from '../data/cyberData';
-import { HOME_SECURITY_CHECKLIST } from '../data/extraContent';
+import {
+  DAILY_EXPRESS_CHALLENGES,
+  GLOSSARY_TERMS,
+  HOME_SECURITY_CHECKLIST,
+} from '../data/extraContent';
 import { SPECIALTY_BADGES } from '../data/badges';
 import { LAB_META, type LabId } from './MiniLabSection';
 import { ResilientImage } from './ResilientImage';
@@ -31,6 +39,7 @@ interface DashboardOverviewProps {
   onNavigate: (view: AppView) => void;
   onLaunchLab: (labId: LabId) => void;
   onSelectPlatform: (platformId: string) => void;
+  onOpenGlossary: () => void;
 }
 
 export function DashboardOverview({
@@ -43,7 +52,12 @@ export function DashboardOverview({
   onNavigate,
   onLaunchLab,
   onSelectPlatform,
+  onOpenGlossary,
 }: DashboardOverviewProps) {
+  const daySeed = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
+  const [dailyIdx, setDailyIdx] = useState(daySeed % DAILY_EXPRESS_CHALLENGES.length);
+  const [dailyPicked, setDailyPicked] = useState<number | null>(null);
+  const activeDaily = DAILY_EXPRESS_CHALLENGES[dailyIdx];
   const totalMilestones = LEARNING_STAGES.reduce((sum, s) => sum + s.milestones.length, 0);
   const totalPoints =
     LAB_META.length + totalMilestones + ETHICAL_CHARTER.length + HOME_SECURITY_CHECKLIST.length;
@@ -57,15 +71,25 @@ export function DashboardOverview({
     b.isEarned(completedLabs, checkedCharterIds)
   ).length;
 
-  // 4 Skill Pillars computed from all 13 real labs
+  // 4 Skill Pillars computed from all 17 real labs
   const pillars = [
     {
-      label: 'Réflexes & Protection web',
-      sublabel: 'Mots de passe, Phishing, URL, 2FA, EXIF',
-      done: (['password', 'phishing', 'url', 'twofactor', 'photo'] as LabId[]).filter((id) =>
-        completedLabs.includes(id)
-      ).length,
-      total: 5,
+      label: 'Réflexes, Tablette & Esprit critique',
+      sublabel: 'Mots de passe, Phishing, URL, 2FA, EXIF, Applis, Wi-Fi, QR, Vrai/Truqué',
+      done: (
+        [
+          'password',
+          'phishing',
+          'url',
+          'twofactor',
+          'photo',
+          'permissions',
+          'wifi',
+          'qrcode',
+          'fakevsreal',
+        ] as LabId[]
+      ).filter((id) => completedLabs.includes(id)).length,
+      total: 9,
     },
     {
       label: 'Cryptographie & Secrets',
@@ -152,6 +176,14 @@ export function DashboardOverview({
             >
               <Clock className="w-3.5 h-3.5 text-[#168061]" aria-hidden="true" />
               <span>Séance 15–20 min</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenGlossary}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0F5C45] bg-[#E6F4EE] hover:bg-[#D6EFE3] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>Dico Cyber ({GLOSSARY_TERMS.length} mots)</span>
             </button>
           </div>
         </div>
@@ -269,6 +301,88 @@ export function DashboardOverview({
             Charte éthique : {checkedCharterIds.length}/{ETHICAL_CHARTER.length}
           </p>
         </button>
+      </div>
+
+      {/* Daily Express 2-Minute Challenge Card */}
+      <div className="bg-white border border-[#E2ECE7] rounded-2xl p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <span className="w-8 h-8 rounded-xl bg-[#E6F4EE] text-[#168061] flex items-center justify-center shrink-0">
+              <Sparkles className="w-4 h-4" aria-hidden="true" />
+            </span>
+            <div>
+              <h2 className="text-base font-bold text-[#132620]">
+                Défi Express du Jour · {activeDaily.theme}
+              </h2>
+              <p className="text-xs text-[#5A6E66]">
+                Une mini-énigme de 2 minutes à résoudre ensemble dès l’ouverture
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setDailyIdx((prev) => (prev + 1) % DAILY_EXPRESS_CHALLENGES.length);
+              setDailyPicked(null);
+            }}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-[#168061] hover:bg-[#E6F4EE] rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+          >
+            <Shuffle className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Autre défi express</span>
+          </button>
+        </div>
+
+        <p className="text-sm font-medium text-[#132620] leading-relaxed">{activeDaily.question}</p>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+          {activeDaily.options.map((opt, idx) => {
+            const isPicked = dailyPicked === idx;
+            const isRight = idx === activeDaily.correctIndex;
+            const showResult = dailyPicked !== null;
+            return (
+              <button
+                key={opt}
+                type="button"
+                onClick={() => setDailyPicked(idx)}
+                className={`p-3.5 rounded-xl border text-left text-xs leading-relaxed transition-colors cursor-pointer ${
+                  showResult && isRight
+                    ? 'bg-[#E6F4EE] border-[#168061] text-[#0F5C45] font-semibold'
+                    : showResult && isPicked && !isRight
+                    ? 'bg-[#FEF3F2] border-[#F04438] text-[#912018]'
+                    : 'bg-[#F7FAF8] border-[#DCE8E2] text-[#132620] hover:bg-[#EDF5F1]'
+                }`}
+              >
+                {opt}
+              </button>
+            );
+          })}
+        </div>
+
+        {dailyPicked !== null && (
+          <div className="pt-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-t border-[#EDF3EF]">
+            <p
+              className={`text-xs leading-relaxed ${
+                dailyPicked === activeDaily.correctIndex
+                  ? 'text-[#0F5C45] font-semibold'
+                  : 'text-[#912018]'
+              }`}
+              role="status"
+            >
+              {dailyPicked === activeDaily.correctIndex
+                ? activeDaily.explanation
+                : `Presque ! La bonne réponse était en vert : ${activeDaily.explanation}`}
+            </p>
+            <button
+              type="button"
+              onClick={() => onLaunchLab(activeDaily.recommendedLabId)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-white bg-[#168061] hover:bg-[#11694F] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer self-start sm:self-center"
+            >
+              <span>Jouer : {activeDaily.recommendedLabLabel}</span>
+              <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Main Analytics Row: 4-Pillar Mastery Chart + Radial Progress Ring */}

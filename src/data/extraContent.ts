@@ -20,6 +20,47 @@ export interface GlossaryTerm {
   simpleDefinition: string;
   realExample: string;
   relatedLab?: string;
+  relatedLabId?:
+    | 'password'
+    | 'phishing'
+    | 'cipher'
+    | 'firewall'
+    | 'ctf'
+    | 'https'
+    | 'terminal'
+    | 'photo'
+    | 'bugbounty'
+    | 'sha256'
+    | 'stego'
+    | 'twofactor'
+    | 'url'
+    | 'permissions'
+    | 'wifi'
+    | 'qrcode'
+    | 'fakevsreal';
+}
+
+export interface DailyExpressChallenge {
+  id: string;
+  theme: string;
+  question: string;
+  options: string[];
+  correctIndex: number;
+  explanation: string;
+  recommendedLabId:
+    | 'password'
+    | 'phishing'
+    | 'url'
+    | 'twofactor'
+    | 'photo'
+    | 'permissions'
+    | 'wifi'
+    | 'qrcode'
+    | 'fakevsreal'
+    | 'sha256'
+    | 'stego'
+    | 'terminal';
+  recommendedLabLabel: string;
 }
 
 export interface UnpluggedCard {
@@ -171,6 +212,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       'Un programme qui surveille tout ce qui entre et sort de ton ordinateur pour bloquer les visiteurs indésirables.',
     realExample: 'Il laisse passer tes devoirs de l’école mais bloque un fichier inconnu suspect.',
     relatedLab: 'Pare-feu Blocs',
+    relatedLabId: 'firewall',
   },
   {
     id: 'term-phishing',
@@ -181,6 +223,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       'Un faux message qui imite un site ou un jeu connu pour te faire peur ou te promettre un cadeau et voler ton mot de passe.',
     realExample: 'Un message promettant 10 000 Robux gratuits si tu donnes ton code secret.',
     relatedLab: 'Anti-Phishing',
+    relatedLabId: 'phishing',
   },
   {
     id: 'term-https',
@@ -190,7 +233,8 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     simpleDefinition:
       'Une façon sécurisée d’envoyer des données sur Internet pour que personne sur le Wi-Fi ne puisse les lire en route.',
     realExample: 'Le petit cadenas dans la barre d’adresse quand on se connecte à un site.',
-    relatedLab: 'Voyage HTTP/HTTPS',
+    relatedLab: 'HTTP vs HTTPS',
+    relatedLabId: 'https',
   },
   {
     id: 'term-ctf',
@@ -201,6 +245,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       'Un jeu légal où l’on résout des énigmes de logique, de code ou de cryptographie pour découvrir un mot de passe caché appelé « drapeau ».',
     realExample: 'Trouver un code caché dans une page web pour valider FLAG{ETOILE-42}.',
     relatedLab: 'CTF Junior',
+    relatedLabId: 'ctf',
   },
   {
     id: 'term-server',
@@ -210,6 +255,8 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     simpleDefinition:
       'Ton ordinateur est le « client » qui demande une action ; le « serveur » est l’ordinateur central qui vérifie les règles du jeu.',
     realExample: 'Dans Roblox Studio, c’est le serveur qui décide si un joueur a vraiment gagné des points.',
+    relatedLab: 'Faille du jeu',
+    relatedLabId: 'bugbounty',
   },
   {
     id: 'term-binary',
@@ -220,6 +267,7 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
       'Le langage de base des ordinateurs, composé uniquement de 0 (éteint) et de 1 (allumé) pour coder tous les nombres, textes et images.',
     realExample: 'Le nombre 5 s’écrit 0101 en binaire (4 + 1).',
     relatedLab: 'CTF Junior',
+    relatedLabId: 'ctf',
   },
   {
     id: 'term-2fa',
@@ -229,6 +277,8 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     simpleDefinition:
       'Une protection qui demande deux preuves différentes pour se connecter : ton mot de passe + un code temporaire sur le téléphone d’un parent.',
     realExample: 'Même si quelqu’un devine le mot de passe, il reste bloqué dehors.',
+    relatedLab: 'Code 2FA',
+    relatedLabId: 'twofactor',
   },
   {
     id: 'term-whitehat',
@@ -238,6 +288,223 @@ export const GLOSSARY_TERMS: GlossaryTerm[] = [
     simpleDefinition:
       'Un expert qui cherche les failles informatiques AVEC autorisation pour aider à les réparer avant les personnes malveillantes.',
     realExample: 'Les chercheurs qui signalent un bug à un jeu vidéo pour le rendre plus sûr.',
+    relatedLab: 'Faille du jeu',
+    relatedLabId: 'bugbounty',
+  },
+  {
+    id: 'term-cookie',
+    term: 'Cookie (Témoin de connexion)',
+    category: 'Internet',
+    analogyTitle: 'Le tampon sur la main au parc d’attractions',
+    simpleDefinition:
+      'Un minuscule fichier déposé par un site pour se souvenir de ta langue ou de ta partie, mais certains servent aussi à suivre ce que tu regardes pour la pub.',
+    realExample: 'Refuser les cookies publicitaires évite d’être suivi partout sur Internet.',
+  },
+  {
+    id: 'term-backup',
+    term: 'Sauvegarde (Backup)',
+    category: 'Sécurité',
+    analogyTitle: 'Le double des clés rangé en sécurité',
+    simpleDefinition:
+      'Une copie de tes dessins, photos ou projets Scratch rangée sur un autre support pour ne rien perdre si l’ordinateur tombe en panne.',
+    realExample: 'Exporter son carnet CyberAventure au format JSON sur une clé USB.',
+  },
+  {
+    id: 'term-permissions',
+    term: 'Permissions d’application',
+    category: 'Sécurité',
+    analogyTitle: 'Les clés de chaque pièce de ta maison',
+    simpleDefinition:
+      'Les autorisations (micro, caméra, GPS, contacts) qu’une appli demande sur tablette. On donne uniquement les clés indispensables !',
+    realExample: 'Une lampe torche n’a jamais besoin de lire ton carnet de contacts.',
+    relatedLab: 'Permissions applis',
+    relatedLabId: 'permissions',
+  },
+  {
+    id: 'term-public-wifi',
+    term: 'Wi-Fi public ouvert',
+    category: 'Internet',
+    analogyTitle: 'Parler fort au milieu d’un café bondé',
+    simpleDefinition:
+      'Un réseau sans mot de passe (gare, hôtel, parc) où n’importe quel voisin peut écouter ce qui circule sans cadenas HTTPS.',
+    realExample: 'Toujours préférer le partage 4G protégé des parents pour se connecter à un jeu.',
+    relatedLab: 'Wi-Fi public',
+    relatedLabId: 'wifi',
+  },
+  {
+    id: 'term-qrcode',
+    term: 'QR Code',
+    category: 'Internet',
+    analogyTitle: 'Une étiquette magique qui cache un lien',
+    simpleDefinition:
+      'Un dessin en carrés noirs et blancs que l’appareil photo traduit en texte ou en adresse web. Il faut toujours lire l’adresse avant d’ouvrir.',
+    realExample: 'Vérifier qu’un autocollant suspect n’a pas été collé sur une vraie affiche.',
+    relatedLab: 'Chasse QR Codes',
+    relatedLabId: 'qrcode',
+  },
+  {
+    id: 'term-deepfake',
+    term: 'Image IA & Deepfake',
+    category: 'Internet',
+    analogyTitle: 'Un déguisement numérique ultra-réaliste',
+    simpleDefinition:
+      'Une photo, vidéo ou voix fabriquée par intelligence artificielle qui peut sembler vraie alors que la scène n’a jamais existé.',
+    realExample: 'Repérer 6 doigts sur une main ou une voix urgente qui réclame un code SMS.',
+    relatedLab: 'Vrai ou Truqué ?',
+    relatedLabId: 'fakevsreal',
+  },
+  {
+    id: 'term-hash',
+    term: 'Empreinte SHA-256 (Hachage)',
+    category: 'Code',
+    analogyTitle: 'L’empreinte digitale unique d’un fichier',
+    simpleDefinition:
+      'Un calcul mathématique qui transforme n’importe quel texte ou jeu en code unique. Changer une seule lettre change toute l’empreinte !',
+    realExample: 'Vérifier qu’un fichier téléchargé n’a pas été modifié en secret.',
+    relatedLab: 'Empreinte SHA-256',
+    relatedLabId: 'sha256',
+  },
+  {
+    id: 'term-stego',
+    term: 'Stéganographie',
+    category: 'Code',
+    analogyTitle: 'L’encre invisible cachée dans un dessin',
+    simpleDefinition:
+      'L’art de dissimuler un message secret à l’intérieur d’une image normale en modifiant légèrement les pixels invisibles à l’œil nu.',
+    realExample: 'Cacher un indice de chasse au trésor dans une image PNG.',
+    relatedLab: 'Stéganographie',
+    relatedLabId: 'stego',
+  },
+];
+
+export const DAILY_EXPRESS_CHALLENGES: DailyExpressChallenge[] = [
+  {
+    id: 'daily-1',
+    theme: 'Permissions tablette',
+    question:
+      'Tu télécharges une lampe torche gratuite sur ta tablette et elle demande l’accès à tes contacts et à ton GPS. Que fais-tu ?',
+    options: [
+      'J’accepte tout vite pour pouvoir l’utiliser.',
+      'Je refuse contacts et GPS, et je garde seulement le flash.',
+      'Je donne mon vrai nom pour qu’elle fonctionne mieux.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Bravo ! Une lampe torche n’a besoin que du flash : les autres permissions servent souvent à espionner ou revendre des données.',
+    recommendedLabId: 'permissions',
+    recommendedLabLabel: 'La Lampe Torche Espionne',
+  },
+  {
+    id: 'daily-2',
+    theme: 'QR Code',
+    question:
+      'Au parc, tu vois un autocollant QR code collé de travers sur un poteau avec écrit « 5 000 Robux gratuits ! ». Quel est le bon réflexe ?',
+    options: [
+      'Je ne le scanne pas : un QR code peut cacher un site piège.',
+      'Je le scanne pour voir si ça marche vraiment.',
+      'Je l’envoie en photo à tous mes copains.',
+    ],
+    correctIndex: 0,
+    explanation:
+      'Exact ! Un QR code inconnu avec une promesse trop belle est presque toujours un piège (« Quishing »).',
+    recommendedLabId: 'qrcode',
+    recommendedLabLabel: 'Chasse aux QR Codes',
+  },
+  {
+    id: 'daily-3',
+    theme: 'Wi-Fi public',
+    question:
+      'Dans une gare, quel réseau Wi-Fi est le plus sûr pour ouvrir ton jeu préféré ?',
+    options: [
+      'Free_Robux_WiFi (ouvert, sans cadenas)',
+      'Gare_Gratuit_SansMdp (ouvert)',
+      'Le partage 4G protégé par mot de passe d’un parent (cadenas fermé)',
+    ],
+    correctIndex: 2,
+    explanation:
+      'Bien vu ! Un réseau protégé par mot de passe (WPA2/WPA3) empêche les voisins indiscrets d’écouter ta tablette.',
+    recommendedLabId: 'wifi',
+    recommendedLabLabel: 'Le Café Piégé (Wi-Fi)',
+  },
+  {
+    id: 'daily-4',
+    theme: 'Esprit critique',
+    question:
+      'Un message vocal sur un chat ressemble à la voix de ton ami et te réclame un code SMS reçu sur le téléphone de tes parents. Que fais-tu ?',
+    options: [
+      'Je lui donne le code pour lui rendre service.',
+      'Je ne donne jamais un code SMS et je préviens un parent.',
+      'Je lui donne seulement les 3 premiers chiffres.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Super réflexe ! Une IA peut imiter une voix courte, et un code SMS est une clé personnelle qu’on ne partage jamais.',
+    recommendedLabId: 'fakevsreal',
+    recommendedLabLabel: 'Vrai ou Truqué ?',
+  },
+  {
+    id: 'daily-5',
+    theme: 'Mots de passe',
+    question:
+      'Lequel de ces mots de passe est à la fois le plus solide contre les robots et facile à retenir ?',
+    options: [
+      'leo2017',
+      '12345678',
+      '4-Tortues-Vertes-Dansent!',
+    ],
+    correctIndex: 2,
+    explanation:
+      'Gagné ! Une phrase longue et rigolote de 4 mots + chiffre + symbole est quasi impossible à deviner pour un robot.',
+    recommendedLabId: 'password',
+    recommendedLabLabel: 'Coffre à mots de passe',
+  },
+  {
+    id: 'daily-6',
+    theme: 'Faux sites (URL)',
+    question:
+      'Regarde bien ces 3 adresses web. Laquelle est le vrai site officiel de Scratch ?',
+    options: [
+      'https://scratch.mit.edu/projects',
+      'https://scratch-cadeau.mit.bonus.xyz',
+      'http://scr4tch.mit.edu.login.top',
+    ],
+    correctIndex: 0,
+    explanation:
+      'Bien observé ! Le vrai nom du site se lit toujours juste avant le premier « / » : ici scratch.mit.edu en HTTPS.',
+    recommendedLabId: 'url',
+    recommendedLabLabel: 'Inspecteur d’URL',
+  },
+  {
+    id: 'daily-7',
+    theme: 'Photos & vie privée',
+    question:
+      'Pourquoi faut-il faire attention avant de poster une photo prise devant sa maison ou son école ?',
+    options: [
+      'Parce que la photo prend trop de place sur l’écran.',
+      'Parce qu’elle montre ta rue et peut contenir tes coordonnées GPS (EXIF).',
+      'Parce que les appareils photo n’aiment pas le soleil.',
+    ],
+    correctIndex: 1,
+    explanation:
+      'Parfait ! Une photo montre des indices visibles (nom de l’école, panneau de rue) ET des infos cachées appelées EXIF.',
+    recommendedLabId: 'photo',
+    recommendedLabLabel: 'Photo & EXIF',
+  },
+  {
+    id: 'daily-8',
+    theme: 'Double authentification',
+    question:
+      'À quoi sert le code temporaire à 6 chiffres (2FA) qui change toutes les 30 secondes ?',
+    options: [
+      'À bloquer un intrus même s’il a volé ton mot de passe.',
+      'À accélérer la connexion Wi-Fi de la maison.',
+      'À remplacer complètement le mot de passe.',
+    ],
+    correctIndex: 0,
+    explanation:
+      'Exactement ! C’est comme une deuxième serrure dont le code change sans arrêt : sans le téléphone du parent, le pirate reste dehors.',
+    recommendedLabId: 'twofactor',
+    recommendedLabLabel: 'Double Authentification (2FA)',
   },
 ];
 
@@ -305,7 +572,11 @@ export interface ShortSessionPreset {
     | 'https'
     | 'terminal'
     | 'photo'
-    | 'bugbounty';
+    | 'bugbounty'
+    | 'permissions'
+    | 'wifi'
+    | 'qrcode'
+    | 'fakevsreal';
   labLabel: string;
   platformActivity: string;
   unpluggedQuestion: string;
@@ -428,6 +699,30 @@ export const SHORT_SESSIONS: ShortSessionPreset[] = [
       'Écrire ensemble le mini-testeur de mot de passe en Python (fiche Atelier) ou avancer sur CodeCombat (10 min).',
     unpluggedQuestion:
       'À quoi servent les 3 commandes Linux ls, cd et cat que tu viens d’essayer ?',
+  },
+  {
+    id: 'sess-7',
+    theme: 'decouverte',
+    themeLabel: 'Découverte 9 ans',
+    title: 'Mission Tablette & Wi-Fi malin',
+    labId: 'permissions',
+    labLabel: 'La Lampe Torche Espionne — Permissions (5 min)',
+    platformActivity:
+      'Vérifier ensemble 2 applis installées sur la tablette familiale (micro, GPS, notifications) puis tester CyberSprinters.',
+    unpluggedQuestion:
+      'Pourquoi une appli de coloriage ou une lampe torche n’a-t-elle pas besoin d’accéder aux contacts ?',
+  },
+  {
+    id: 'sess-8',
+    theme: 'decouverte',
+    themeLabel: 'Découverte 9 ans',
+    title: 'Mission QR Code & Chasse au trésor',
+    labId: 'qrcode',
+    labLabel: 'Chasse aux QR Codes & Générateur réel (7 min)',
+    platformActivity:
+      'Fabriquer 2 vrais QR codes secrets dans le labo, les scanner avec le téléphone d’un parent et cacher un mini-indice dans le salon !',
+    unpluggedQuestion:
+      'Quel détail dois-tu toujours vérifier sur l’écran avant d’ouvrir le lien d’un QR code ?',
   },
 ];
 

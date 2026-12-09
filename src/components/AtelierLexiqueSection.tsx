@@ -11,6 +11,7 @@ import {
   RotateCcw,
   Shuffle,
   ArrowRight,
+  Search,
 } from 'lucide-react';
 import {
   GLOSSARY_TERMS,
@@ -23,17 +24,26 @@ import type { LabId } from './MiniLabSection';
 
 interface AtelierLexiqueSectionProps {
   onLaunchLab: (labId: LabId) => void;
+  initialTab?: 'projets' | 'seance' | 'lexique';
 }
 
-export function AtelierLexiqueSection({ onLaunchLab }: AtelierLexiqueSectionProps) {
-  const [activeTab, setActiveTab] = useState<'projets' | 'seance' | 'lexique'>('seance');
+export function AtelierLexiqueSection({
+  onLaunchLab,
+  initialTab = 'seance',
+}: AtelierLexiqueSectionProps) {
+  const [activeTab, setActiveTab] = useState<'projets' | 'seance' | 'lexique'>(initialTab);
   const [selectedProjectId, setSelectedProjectId] = useState(GUIDED_PROJECTS[0].id);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   const [glossaryFilter, setGlossaryFilter] = useState<'Tous' | GlossaryTerm['category']>('Tous');
+  const [glossaryQuery, setGlossaryQuery] = useState('');
   const [quizMode, setQuizMode] = useState(false);
   const [quizIndex, setQuizIndex] = useState(0);
   const [quizRevealed, setQuizRevealed] = useState(false);
+
+  useEffect(() => {
+    setActiveTab(initialTab);
+  }, [initialTab]);
 
   const [sessionTheme, setSessionTheme] = useState<'all' | ShortSessionPreset['theme']>('all');
   const [sessionIdx, setSessionIdx] = useState(0);
@@ -78,10 +88,16 @@ export function AtelierLexiqueSection({ onLaunchLab }: AtelierLexiqueSectionProp
   const selectedProject =
     GUIDED_PROJECTS.find((p) => p.id === selectedProjectId) ?? GUIDED_PROJECTS[0];
 
-  const filteredTerms =
-    glossaryFilter === 'Tous'
-      ? GLOSSARY_TERMS
-      : GLOSSARY_TERMS.filter((t) => t.category === glossaryFilter);
+  const normalizedQuery = glossaryQuery.trim().toLowerCase();
+  const filteredTerms = GLOSSARY_TERMS.filter((t) => {
+    const matchesCat = glossaryFilter === 'Tous' || t.category === glossaryFilter;
+    const matchesSearch =
+      normalizedQuery.length === 0 ||
+      t.term.toLowerCase().includes(normalizedQuery) ||
+      t.analogyTitle.toLowerCase().includes(normalizedQuery) ||
+      t.simpleDefinition.toLowerCase().includes(normalizedQuery);
+    return matchesCat && matchesSearch;
+  });
 
   const currentQuizTerm = GLOSSARY_TERMS[quizIndex];
 
@@ -431,24 +447,43 @@ export function AtelierLexiqueSection({ onLaunchLab }: AtelierLexiqueSectionProp
       {activeTab === 'lexique' && (
         <div className="space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="inline-flex items-center gap-1 p-1 bg-[#E7F0EB] rounded-lg">
-              {(['Tous', 'Sécurité', 'Internet', 'Code'] as const).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => {
-                    setGlossaryFilter(cat);
-                    setQuizMode(false);
-                  }}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
-                    glossaryFilter === cat && !quizMode
-                      ? 'bg-white text-[#132620] shadow-xs font-semibold'
-                      : 'text-[#5A6E66] hover:text-[#132620]'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex items-center gap-1 p-1 bg-[#E7F0EB] rounded-lg">
+                {(['Tous', 'Sécurité', 'Internet', 'Code'] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      setGlossaryFilter(cat);
+                      setQuizMode(false);
+                    }}
+                    className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                      glossaryFilter === cat && !quizMode
+                        ? 'bg-white text-[#132620] shadow-xs font-semibold'
+                        : 'text-[#5A6E66] hover:text-[#132620]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+
+              {!quizMode && (
+                <div className="relative">
+                  <Search
+                    className="w-3.5 h-3.5 text-[#5A6E66] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={glossaryQuery}
+                    onChange={(e) => setGlossaryQuery(e.target.value)}
+                    placeholder="Chercher un mot (cookie, Wi-Fi…)"
+                    aria-label="Chercher un mot dans le dictionnaire junior"
+                    className="pl-8 pr-3 py-1.5 text-xs rounded-lg border border-[#DCE8E2] bg-white text-[#132620] focus:outline-none focus:ring-2 focus:ring-[#168061] w-56"
+                  />
+                </div>
+              )}
             </div>
 
             <button
@@ -529,22 +564,39 @@ export function AtelierLexiqueSection({ onLaunchLab }: AtelierLexiqueSectionProp
               {filteredTerms.map((item) => (
                 <article
                   key={item.id}
-                  className="bg-white border border-[#E2ECE7] rounded-2xl p-6 space-y-2.5"
+                  className="bg-white border border-[#E2ECE7] rounded-2xl p-6 space-y-2.5 flex flex-col justify-between"
                 >
-                  <div className="flex items-center justify-between gap-2 text-xs text-[#5A6E66]">
-                    <span>{item.category}</span>
-                    {item.relatedLab && <span>Lié au défi : {item.relatedLab}</span>}
+                  <div className="space-y-2.5">
+                    <div className="flex items-center justify-between gap-2 text-xs text-[#5A6E66]">
+                      <span>{item.category}</span>
+                      {item.relatedLab && item.relatedLabId && (
+                        <button
+                          type="button"
+                          onClick={() => onLaunchLab(item.relatedLabId!)}
+                          className="font-semibold text-[#168061] hover:text-[#0F5C45] cursor-pointer"
+                        >
+                          Tester : {item.relatedLab} →
+                        </button>
+                      )}
+                    </div>
+                    <h2 className="text-lg font-bold text-[#132620]">{item.term}</h2>
+                    <p className="text-sm font-semibold text-[#168061]">
+                      Comme : {item.analogyTitle}
+                    </p>
+                    <p className="text-sm text-[#2A3E36] leading-relaxed">
+                      {item.simpleDefinition}
+                    </p>
                   </div>
-                  <h2 className="text-lg font-bold text-[#132620]">{item.term}</h2>
-                  <p className="text-sm font-semibold text-[#168061]">
-                    Comme : {item.analogyTitle}
-                  </p>
-                  <p className="text-sm text-[#2A3E36] leading-relaxed">{item.simpleDefinition}</p>
-                  <p className="text-xs text-[#5A6E66] pt-2 border-t border-[#EDF3EF]">
+                  <p className="text-xs text-[#5A6E66] pt-2.5 border-t border-[#EDF3EF]">
                     Exemple : {item.realExample}
                   </p>
                 </article>
               ))}
+              {filteredTerms.length === 0 && (
+                <p className="text-sm text-[#5A6E66] col-span-full py-6 text-center">
+                  Aucun mot ne correspond à « {glossaryQuery} ». Essaie un autre mot-clé !
+                </p>
+              )}
             </div>
           )}
         </div>

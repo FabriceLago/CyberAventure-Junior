@@ -56,4 +56,18 @@ export const SPECIALTY_BADGES: SpecialtyBadge[] = [
       labs.includes('twofactor') &&
       charter.length === ETHICAL_CHARTER.length,
   },
+  {
+    id: 'badge-tablet',
+    title: 'Gardien Tablette & Wi-Fi',
+    description: 'Bloque les applis trop curieuses et choisit toujours un réseau Wi-Fi sûr.',
+    requirementLabel: 'Permissions applis + Wi-Fi public',
+    isEarned: (labs) => labs.includes('permissions') && labs.includes('wifi'),
+  },
+  {
+    id: 'badge-truth',
+    title: 'Détective Malin',
+    description: 'Inspecte les QR codes cachés et démasque les faux concours ou images truquées.',
+    requirementLabel: 'Chasse QR Codes + Vrai ou Truqué ?',
+    isEarned: (labs) => labs.includes('qrcode') && labs.includes('fakevsreal'),
+  },
 ];

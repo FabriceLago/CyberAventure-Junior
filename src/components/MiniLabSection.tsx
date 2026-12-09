@@ -14,6 +14,10 @@ import {
   ImageDown,
   Smartphone,
   Link2,
+  SlidersHorizontal,
+  Wifi,
+  QrCode,
+  SearchCheck,
 } from 'lucide-react';
 import { PasswordLab } from './labs/PasswordLab';
 import { PhishingLab } from './labs/PhishingLab';
@@ -28,6 +32,10 @@ import { Sha256Lab } from './labs/Sha256Lab';
 import { StegoLab } from './labs/StegoLab';
 import { TwoFactorLab } from './labs/TwoFactorLab';
 import { UrlInspectorLab } from './labs/UrlInspectorLab';
+import { PermissionsLab } from './labs/PermissionsLab';
+import { WifiCafeLab } from './labs/WifiCafeLab';
+import { QrCodeLab } from './labs/QrCodeLab';
+import { FakeVsRealLab } from './labs/FakeVsRealLab';
 
 export type LabId =
   | 'password'
@@ -42,7 +50,11 @@ export type LabId =
   | 'sha256'
   | 'stego'
   | 'twofactor'
-  | 'url';
+  | 'url'
+  | 'permissions'
+  | 'wifi'
+  | 'qrcode'
+  | 'fakevsreal';
 
 export type LabCategory = 'reflexes' | 'crypto' | 'code';
 
@@ -206,11 +218,55 @@ export const LAB_META: {
     bridgeNote: 'À prolonger dans Roblox Studio (fiche projet « Porte anti-triche côté serveur »).',
     icon: Bug,
   },
+  {
+    id: 'permissions',
+    category: 'reflexes',
+    shortTitle: 'Permissions applis',
+    fullTitle: 'La Lampe Torche Espionne (Permissions)',
+    conceptTitle: 'Le principe du moindre privilège',
+    conceptBody:
+      'Une application ne doit recevoir que les accès strictement nécessaires à son rôle. Si une lampe torche ou un jeu solo réclame les contacts ou le GPS, il faut dire Non !',
+    bridgeNote: 'À vérifier en vrai ensemble sur la tablette ou le téléphone familial.',
+    icon: SlidersHorizontal,
+  },
+  {
+    id: 'wifi',
+    category: 'reflexes',
+    shortTitle: 'Wi-Fi public',
+    fullTitle: 'Le Café Piégé (Wi-Fi public & écoute)',
+    conceptTitle: 'Pourquoi un Wi-Fi ouvert est comme une place publique',
+    conceptBody:
+      'Sur un réseau sans mot de passe (café, gare, hôtel), les données sans cadenas HTTPS peuvent être lues par un voisin. Toujours privilégier un réseau WPA2/WPA3 et HTTPS.',
+    bridgeNote: 'Complément concret du labo HTTP vs HTTPS et du jeu sans écran.',
+    icon: Wifi,
+  },
+  {
+    id: 'qrcode',
+    category: 'reflexes',
+    shortTitle: 'Chasse QR Codes',
+    fullTitle: 'Chasse aux QR Codes & Générateur réel',
+    conceptTitle: 'Toujours lire le lien caché dans un QR code',
+    conceptBody:
+      'Un QR code ne dit pas où il mène avant de le pointer : certains pirates collent un faux autocollant sur une vraie affiche (« Quishing »). L’aperçu du lien évite le piège.',
+    bridgeNote: 'Utilise l’onglet créateur pour organiser une vraie chasse au trésor à la maison !',
+    icon: QrCode,
+  },
+  {
+    id: 'fakevsreal',
+    category: 'reflexes',
+    shortTitle: 'Vrai ou Truqué ?',
+    fullTitle: 'Vrai ou Truqué ? (Esprit critique & IA)',
+    conceptTitle: 'Observer les détails avant de croire ou cliquer',
+    conceptBody:
+      'Faux concours Robux, images générées par IA avec des détails bizarres ou voix imitées : prendre 10 secondes pour examiner la source et les indices protège contre presque toutes les ruses.',
+    bridgeNote: 'À prolonger sur Interland (La Rivière de la Réalité) et en famille.',
+    icon: SearchCheck,
+  },
 ];
 
 const LAB_FILTER_TABS: { id: 'all' | LabCategory; label: string }[] = [
   { id: 'all', label: `Tous (${LAB_META.length})` },
-  { id: 'reflexes', label: 'Réflexes & Web (5)' },
+  { id: 'reflexes', label: 'Réflexes & Web (9)' },
   { id: 'crypto', label: 'Crypto & Secrets (4)' },
   { id: 'code', label: 'Code & Linux (4)' },
 ];
@@ -240,8 +296,9 @@ export function MiniLabSection({
             Le Mini-Labo ({LAB_META.length} défis interactifs)
           </h1>
           <p className="mt-2 text-sm text-[#5A6E66] leading-relaxed">
-            Treize mini-défis progressifs 100 % locaux dans le navigateur : entropie réelle, vrai
-            AES-GCM, empreintes SHA-256, stéganographie PNG, 2FA, terminal Linux et bug bounty.
+            Dix-sept mini-défis progressifs 100 % locaux dans le navigateur : permissions tablette,
+            Wi-Fi public, vrai générateur de QR codes, esprit critique, AES-GCM, SHA-256,
+            stéganographie PNG et terminal Linux.
           </p>
         </div>
 
@@ -405,6 +462,30 @@ export function MiniLabSection({
             <BugBountyLab
               isCompleted={completedLabs.includes('bugbounty')}
               onComplete={() => onCompleteLab('bugbounty')}
+            />
+          )}
+          {activeLab === 'permissions' && (
+            <PermissionsLab
+              isCompleted={completedLabs.includes('permissions')}
+              onComplete={() => onCompleteLab('permissions')}
+            />
+          )}
+          {activeLab === 'wifi' && (
+            <WifiCafeLab
+              isCompleted={completedLabs.includes('wifi')}
+              onComplete={() => onCompleteLab('wifi')}
+            />
+          )}
+          {activeLab === 'qrcode' && (
+            <QrCodeLab
+              isCompleted={completedLabs.includes('qrcode')}
+              onComplete={() => onCompleteLab('qrcode')}
+            />
+          )}
+          {activeLab === 'fakevsreal' && (
+            <FakeVsRealLab
+              isCompleted={completedLabs.includes('fakevsreal')}
+              onComplete={() => onCompleteLab('fakevsreal')}
             />
           )}
         </div>
