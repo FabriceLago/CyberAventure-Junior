@@ -9,7 +9,7 @@ import {
   Upload,
   Download,
 } from 'lucide-react';
-import { IMAGES } from '../../data/cyberData';
+import { IMAGES } from '../../content/cyberData';
 import {
   inspectLocalImageFile,
   stripExifAndDownload,

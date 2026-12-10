@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, AlertTriangle, ShieldCheck, ArrowRight, RotateCcw } from 'lucide-react';
-import { PHISHING_CASES } from '../../data/cyberData';
+import { PHISHING_CASES } from '../../content/cyberData';
 
 interface PhishingLabProps {
   isCompleted: boolean;

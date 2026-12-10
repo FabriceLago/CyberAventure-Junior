@@ -21,7 +21,7 @@ import {
   SHORT_SESSIONS,
   type GlossaryTerm,
   type ShortSessionPreset,
-} from '../data/extraContent';
+} from '../content/extraContent';
 import type { LabId } from './MiniLabSection';
 import { ParentChildDuelCard } from './ParentChildDuelCard';
 import { CreationsLogCard } from './CreationsLogCard';

@@ -1,5 +1,5 @@
 import { Printer, Scissors } from 'lucide-react';
-import { CYBER_BELTS, PRINTABLE_RIDDLE_CARDS } from '../data/extraContent';
+import { CYBER_BELTS, PRINTABLE_RIDDLE_CARDS } from '../content/extraContent';
 import type { BeltId } from '../types/progress';
 
 interface PrintableKitCardProps {

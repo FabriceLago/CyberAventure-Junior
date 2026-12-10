@@ -18,9 +18,9 @@ import {
   FOUR_WEEK_PLAN,
   HTB_COMPARISON,
   IMAGES,
-} from '../data/cyberData';
-import { CYBER_BELTS, HOME_SECURITY_CHECKLIST, UNPLUGGED_CARDS } from '../data/extraContent';
-import { SPECIALTY_BADGES } from '../data/badges';
+} from '../content/cyberData';
+import { CYBER_BELTS, HOME_SECURITY_CHECKLIST, UNPLUGGED_CARDS } from '../content/extraContent';
+import { SPECIALTY_BADGES } from '../content/badges';
 import { ResilientImage } from './ResilientImage';
 import { LAB_META, type LabId } from './MiniLabSection';
 import { ParentAccountSecurityCard } from './ParentAccountSecurityCard';

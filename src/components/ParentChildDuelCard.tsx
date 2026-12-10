@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, RotateCcw, Swords, Trophy } from 'lucide-react';
-import { DUEL_QUESTIONS } from '../data/extraContent';
+import { DUEL_QUESTIONS } from '../content/extraContent';
 import type { DuelStats } from '../types/progress';
 import { playVictoryChime } from '../utils/kidAudio';
 import { ReadAloudButton } from './ReadAloudButton';

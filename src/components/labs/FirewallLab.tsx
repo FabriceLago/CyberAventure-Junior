@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Play, RotateCcw, Check, AlertTriangle, Shield } from 'lucide-react';
-import { FIREWALL_PACKETS, type FirewallPacket } from '../../data/cyberData';
+import { FIREWALL_PACKETS, type FirewallPacket } from '../../content/cyberData';
 
 interface FirewallLabProps {
   isCompleted: boolean;

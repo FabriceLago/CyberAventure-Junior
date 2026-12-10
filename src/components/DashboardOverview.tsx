@@ -18,14 +18,14 @@ import {
   IMAGES,
   LEARNING_STAGES,
   PLATFORMS,
-} from '../data/cyberData';
+} from '../content/cyberData';
 import {
   CYBER_BELTS,
   DAILY_EXPRESS_CHALLENGES,
   GLOSSARY_TERMS,
   HOME_SECURITY_CHECKLIST,
-} from '../data/extraContent';
-import { SPECIALTY_BADGES } from '../data/badges';
+} from '../content/extraContent';
+import { SPECIALTY_BADGES } from '../content/badges';
 import { LAB_META, type LabId } from './MiniLabSection';
 import { ResilientImage } from './ResilientImage';
 import { ReadAloudButton } from './ReadAloudButton';

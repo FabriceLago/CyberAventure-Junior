@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, ExternalLink, ChevronDown, ChevronUp } from 'lucide-react';
-import { PLATFORMS, type PlatformCategory } from '../data/cyberData';
+import { PLATFORMS, type PlatformCategory } from '../content/cyberData';
 import { safeExternalHttpsUrl } from '../utils/fileValidation';
 
 interface PlatformsSectionProps {

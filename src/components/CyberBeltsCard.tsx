@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, Award, Check, RotateCcw, Trophy } from 'lucide-react';
-import { CYBER_BELTS } from '../data/extraContent';
+import { CYBER_BELTS } from '../content/extraContent';
 import type { BeltId } from '../types/progress';
 import { playVictoryChime } from '../utils/kidAudio';
 import { ReadAloudButton } from './ReadAloudButton';

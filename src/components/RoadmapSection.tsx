@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, ArrowRight } from 'lucide-react';
-import { IMAGES, LEARNING_STAGES, PLATFORMS } from '../data/cyberData';
+import { IMAGES, LEARNING_STAGES, PLATFORMS } from '../content/cyberData';
 import { ResilientImage } from './ResilientImage';
 
 interface RoadmapSectionProps {

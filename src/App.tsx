@@ -15,8 +15,8 @@ import {
   Users,
   Type,
 } from 'lucide-react';
-import { ETHICAL_CHARTER, LEARNING_STAGES, PLATFORMS } from './data/cyberData';
-import { CYBER_BELTS, HOME_SECURITY_CHECKLIST } from './data/extraContent';
+import { ETHICAL_CHARTER, LEARNING_STAGES, PLATFORMS } from './content/cyberData';
+import { CYBER_BELTS, HOME_SECURITY_CHECKLIST } from './content/extraContent';
 import { DashboardOverview, type AppView } from './components/DashboardOverview';
 import { RoadmapSection } from './components/RoadmapSection';
 import { PlatformsSection } from './components/PlatformsSection';

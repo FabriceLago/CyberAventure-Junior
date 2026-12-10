@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Check, Lock, Unlock } from 'lucide-react';
-import { CIPHER_MISSIONS } from '../../data/cyberData';
+import { CIPHER_MISSIONS } from '../../content/cyberData';
 
 interface CipherLabProps {
   isCompleted: boolean;
