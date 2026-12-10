@@ -20,6 +20,7 @@ import {
   PLATFORMS,
 } from '../data/cyberData';
 import {
+  CYBER_BELTS,
   DAILY_EXPRESS_CHALLENGES,
   GLOSSARY_TERMS,
   HOME_SECURITY_CHECKLIST,
@@ -28,7 +29,7 @@ import { SPECIALTY_BADGES } from '../data/badges';
 import { LAB_META, type LabId } from './MiniLabSection';
 import { ResilientImage } from './ResilientImage';
 import { ReadAloudButton } from './ReadAloudButton';
-import type { CreationEntry, DuelStats, SessionLogEntry } from '../types/progress';
+import type { BeltId, CreationEntry, DuelStats, SessionLogEntry } from '../types/progress';
 
 export type AppView = 'dashboard' | 'parcours' | 'plateformes' | 'labo' | 'atelier' | 'parent';
 
@@ -39,6 +40,7 @@ interface DashboardOverviewProps {
   triedPlatforms: string[];
   checkedCharterIds: string[];
   checkedHomeIds: string[];
+  earnedBelts: BeltId[];
   creations: CreationEntry[];
   duelStats: DuelStats;
   sessionHistory: SessionLogEntry[];
@@ -47,6 +49,7 @@ interface DashboardOverviewProps {
   onSelectPlatform: (platformId: string) => void;
   onOpenGlossary: () => void;
   onOpenDuel: () => void;
+  onOpenBelts: () => void;
 }
 
 export function DashboardOverview({
@@ -56,6 +59,7 @@ export function DashboardOverview({
   triedPlatforms,
   checkedCharterIds,
   checkedHomeIds,
+  earnedBelts,
   creations,
   duelStats,
   sessionHistory,
@@ -64,6 +68,7 @@ export function DashboardOverview({
   onSelectPlatform,
   onOpenGlossary,
   onOpenDuel,
+  onOpenBelts,
 }: DashboardOverviewProps) {
   const daySeed = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
   const [dailyIdx, setDailyIdx] = useState(daySeed % DAILY_EXPRESS_CHALLENGES.length);
@@ -71,23 +76,31 @@ export function DashboardOverview({
   const activeDaily = DAILY_EXPRESS_CHALLENGES[dailyIdx];
   const totalMilestones = LEARNING_STAGES.reduce((sum, s) => sum + s.milestones.length, 0);
   const totalPoints =
-    LAB_META.length + totalMilestones + ETHICAL_CHARTER.length + HOME_SECURITY_CHECKLIST.length;
+    LAB_META.length +
+    totalMilestones +
+    ETHICAL_CHARTER.length +
+    HOME_SECURITY_CHECKLIST.length +
+    CYBER_BELTS.length;
   const earnedPoints =
     completedLabs.length +
     completedMilestones.length +
     checkedCharterIds.length +
-    checkedHomeIds.length;
+    checkedHomeIds.length +
+    earnedBelts.length;
   const overallPct = Math.round((earnedPoints / totalPoints) * 100);
   const earnedBadgesCount = SPECIALTY_BADGES.filter((b) =>
     b.isEarned(completedLabs, checkedCharterIds)
   ).length;
+  const highestBelt = [...CYBER_BELTS]
+    .reverse()
+    .find((b) => earnedBelts.includes(b.id));
 
-  // 4 Skill Pillars computed from all 20 real labs
+  // 4 Skill Pillars computed from all 23 real labs
   const pillars = [
     {
       label: 'Réflexes, Tablette & Esprit critique',
       sublabel:
-        'Mots de passe, Phishing, URL, 2FA, EXIF, Applis, Wi-Fi, QR, Vrai/Truqué, Sauve l’École, Avatar, Coffre',
+        'Mots de passe, Phishing, URL, 2FA, EXIF, Applis, Wi-Fi, QR, Vrai/Truqué, Sauve l’École, Avatar, Coffre, Cookies, Modérateur',
       done: (
         [
           'password',
@@ -102,9 +115,11 @@ export function DashboardOverview({
           'story',
           'avatar',
           'backup',
+          'cookies',
+          'moderator',
         ] as LabId[]
       ).filter((id) => completedLabs.includes(id)).length,
-      total: 12,
+      total: 14,
     },
     {
       label: 'Cryptographie & Secrets',
@@ -115,12 +130,12 @@ export function DashboardOverview({
       total: 4,
     },
     {
-      label: 'Logique & Défense jeu',
-      sublabel: 'Pare-feu Blocs, Faille Bug Bounty',
-      done: (['firewall', 'bugbounty'] as LabId[]).filter((id) =>
+      label: 'Logique, Binaire & Défense jeu',
+      sublabel: 'Pare-feu Blocs, Faille Bug Bounty, Pixel Art Binaire',
+      done: (['firewall', 'bugbounty', 'binary'] as LabId[]).filter((id) =>
         completedLabs.includes(id)
       ).length,
-      total: 2,
+      total: 3,
     },
     {
       label: 'CTF & Terminal Linux',
@@ -199,6 +214,14 @@ export function DashboardOverview({
             >
               <Swords className="w-3.5 h-3.5 text-[#168061]" aria-hidden="true" />
               <span>Duel &amp; Créations</span>
+            </button>
+            <button
+              type="button"
+              onClick={onOpenBelts}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#132620] bg-[#F3F7F5] hover:bg-[#E6F4EE] border border-[#DCE8E2] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Award className="w-3.5 h-3.5 text-[#168061]" aria-hidden="true" />
+              <span>Ceintures &amp; Kit A4</span>
             </button>
             <button
               type="button"
@@ -521,20 +544,32 @@ export function DashboardOverview({
             <div className="space-y-1.5 min-w-0">
               <p className="text-xs text-[#5A6E66]">Niveau actuel</p>
               <p className="font-display text-lg font-bold text-[#132620]">{rankLabel}</p>
+              <p className="text-xs font-semibold text-[#168061] tabular-nums">
+                Ceintures Cyber : {earnedBelts.length}/{CYBER_BELTS.length}
+                {highestBelt ? ` · ${highestBelt.name}` : ' · À passer'}
+              </p>
               <p className="text-xs text-[#5A6E66] leading-relaxed">
-                Imprimez son diplôme personnalisé dès qu’il valide ses premiers défis dans le
-                Guide parent.
+                Passez les 5 ceintures (Blanche à Noire) puis imprimez son diplôme personnalisé.
               </p>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onNavigate('parent')}
-            className="w-full py-2.5 px-4 text-xs font-semibold text-[#0F5C45] bg-[#E6F4EE] hover:bg-[#D6EFE3] rounded-xl transition-colors cursor-pointer"
-          >
-            Voir le diplôme et la charte éthique
-          </button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button
+              type="button"
+              onClick={onOpenBelts}
+              className="w-full py-2.5 px-3 text-xs font-semibold text-[#132620] bg-[#F3F7F5] hover:bg-[#E6F4EE] border border-[#DCE8E2] rounded-xl transition-colors cursor-pointer"
+            >
+              Ceintures &amp; Kit A4
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigate('parent')}
+              className="w-full py-2.5 px-3 text-xs font-semibold text-[#0F5C45] bg-[#E6F4EE] hover:bg-[#D6EFE3] rounded-xl transition-colors cursor-pointer"
+            >
+              Diplôme &amp; charte
+            </button>
+          </div>
         </div>
       </div>
 

@@ -237,6 +237,17 @@ export const ALLOWED_LAB_IDS = new Set([
   'story',
   'avatar',
   'backup',
+  'cookies',
+  'binary',
+  'moderator',
+]);
+
+export const ALLOWED_BELT_IDS = new Set([
+  'blanche',
+  'jaune',
+  'verte',
+  'bleue',
+  'noire',
 ]);
 
 export const ALLOWED_PLATFORM_IDS = new Set([
@@ -304,6 +315,7 @@ export interface ValidatedProgressPayload {
   creations: ValidatedCreationEntry[];
   duelStats: ValidatedDuelStats;
   sessionHistory: ValidatedSessionLogEntry[];
+  earnedBelts: string[];
 }
 
 export function validateProgressPayload(input: unknown): ValidatedProgressPayload | null {
@@ -412,6 +424,7 @@ export function validateProgressPayload(input: unknown): ValidatedProgressPayloa
     creations: filterCreations(obj.creations),
     duelStats: parseDuelStats(obj.duelStats),
     sessionHistory: filterSessions(obj.sessionHistory),
+    earnedBelts: filterAllowlist(obj.earnedBelts, ALLOWED_BELT_IDS),
   };
 }
 

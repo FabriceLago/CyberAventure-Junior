@@ -19,7 +19,7 @@ import {
   HTB_COMPARISON,
   IMAGES,
 } from '../data/cyberData';
-import { HOME_SECURITY_CHECKLIST, UNPLUGGED_CARDS } from '../data/extraContent';
+import { CYBER_BELTS, HOME_SECURITY_CHECKLIST, UNPLUGGED_CARDS } from '../data/extraContent';
 import { SPECIALTY_BADGES } from '../data/badges';
 import { ResilientImage } from './ResilientImage';
 import { LAB_META, type LabId } from './MiniLabSection';
@@ -725,6 +725,20 @@ export function ParentGuideSection({
                   {checkedCharterIds.includes(rule.id) ? '✓' : '○'} {rule.title}
                 </li>
               ))}
+            </ul>
+
+            <p className="mt-5 text-xs font-semibold text-[#132620] tabular-nums">
+              Ceintures Cyber obtenues ({currentProgress.earnedBelts.length} / {CYBER_BELTS.length})
+            </p>
+            <ul className="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs text-[#2A3E36]">
+              {CYBER_BELTS.map((belt) => {
+                const earned = currentProgress.earnedBelts.includes(belt.id);
+                return (
+                  <li key={belt.id} className={earned ? 'font-semibold text-[#0F5C45]' : ''}>
+                    {earned ? '★' : '○'} {belt.name}
+                  </li>
+                );
+              })}
             </ul>
 
             <p className="mt-5 text-xs font-semibold text-[#132620] tabular-nums">

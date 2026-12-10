@@ -13,9 +13,10 @@ import {
   VolumeX,
   Lock,
   Users,
+  Type,
 } from 'lucide-react';
 import { ETHICAL_CHARTER, LEARNING_STAGES, PLATFORMS } from './data/cyberData';
-import { HOME_SECURITY_CHECKLIST } from './data/extraContent';
+import { CYBER_BELTS, HOME_SECURITY_CHECKLIST } from './data/extraContent';
 import { DashboardOverview, type AppView } from './components/DashboardOverview';
 import { RoadmapSection } from './components/RoadmapSection';
 import { PlatformsSection } from './components/PlatformsSection';
@@ -27,9 +28,11 @@ import { ParentPinModal } from './components/ParentPinModal';
 import { validateJsonBackupFile } from './utils/fileValidation';
 import { playVictoryChime } from './utils/kidAudio';
 import {
+  ALLOWED_BELT_IDS,
   CREATION_PLATFORMS,
   DEFAULT_DUEL_STATS,
   DEFAULT_PROGRESS,
+  type BeltId,
   type ChildProfile,
   type CreationEntry,
   type DuelStats,
@@ -59,6 +62,7 @@ const VALID_MILESTONE_IDS = new Set<string>(
   LEARNING_STAGES.flatMap((s) => s.milestones.map((m) => m.id))
 );
 const VALID_CREATION_PLATFORMS = new Set<string>(CREATION_PLATFORMS);
+const VALID_BELT_IDS = new Set<string>(ALLOWED_BELT_IDS);
 
 function cleanStr(val: unknown, maxLen: number): string {
   if (typeof val !== 'string') return '';
@@ -124,6 +128,7 @@ function sanitizeStoredProgress(source: Partial<StoredProgress>): StoredProgress
     completedLabs: pickAllowed(source.completedLabs, VALID_LAB_IDS) as LabId[],
     checkedCharterIds: pickAllowed(source.checkedCharterIds, VALID_CHARTER_IDS),
     checkedHomeIds: pickAllowed(source.checkedHomeIds, VALID_HOME_IDS),
+    earnedBelts: pickAllowed(source.earnedBelts, VALID_BELT_IDS) as BeltId[],
     explorerName: cleanStr(source.explorerName, 24),
     creations,
     duelStats,
@@ -146,6 +151,7 @@ function loadWorkspace(): FamilyWorkspaceState {
           activeProfileId: activeExists ? parsed.activeProfileId! : profiles[0].id,
           profiles,
           soundEnabled: parsed.soundEnabled !== false,
+          readingComfort: parsed.readingComfort === true,
           parentPinHash:
             typeof parsed.parentPinHash === 'string' && /^[a-f0-9]{64}$/.test(parsed.parentPinHash)
               ? parsed.parentPinHash
@@ -175,6 +181,7 @@ function loadWorkspace(): FamilyWorkspaceState {
       activeProfileId: 'profile-1',
       profiles: [{ id: 'profile-1', progress: sanitizeStoredProgress(migratedProgress) }],
       soundEnabled: true,
+      readingComfort: false,
       parentPinHash: null,
     };
   } catch {
@@ -182,6 +189,7 @@ function loadWorkspace(): FamilyWorkspaceState {
       activeProfileId: 'profile-1',
       profiles: [{ id: 'profile-1', progress: { ...DEFAULT_PROGRESS } }],
       soundEnabled: true,
+      readingComfort: false,
       parentPinHash: null,
     };
   }
@@ -230,6 +238,11 @@ export default function App() {
       // Ignore private-mode or quota errors
     }
   }, [workspace]);
+
+  // Apply Reading Comfort (Grande Police / Dyslexie-friendly spacing) class on <html>
+  useEffect(() => {
+    document.documentElement.classList.toggle('reading-comfort', workspace.readingComfort);
+  }, [workspace.readingComfort]);
 
   // Check if parent server session is already active on mount (for background auto-sync)
   useEffect(() => {
@@ -291,12 +304,17 @@ export default function App() {
 
   const totalMilestones = LEARNING_STAGES.reduce((sum, s) => sum + s.milestones.length, 0);
   const totalPoints =
-    LAB_META.length + totalMilestones + ETHICAL_CHARTER.length + HOME_SECURITY_CHECKLIST.length;
+    LAB_META.length +
+    totalMilestones +
+    ETHICAL_CHARTER.length +
+    HOME_SECURITY_CHECKLIST.length +
+    CYBER_BELTS.length;
   const earnedPoints =
     progress.completedLabs.length +
     progress.completedMilestones.length +
     progress.checkedCharterIds.length +
-    progress.checkedHomeIds.length;
+    progress.checkedHomeIds.length +
+    progress.earnedBelts.length;
   const overallPct = Math.round((earnedPoints / totalPoints) * 100);
 
   const handleToggleMilestone = (id: string) => {
@@ -456,8 +474,30 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleEarnBelt = (beltId: BeltId) => {
+    let newlyEarned = false;
+    updateActiveProgress((prev) => {
+      if (prev.earnedBelts.includes(beltId)) return prev;
+      newlyEarned = true;
+      return {
+        ...prev,
+        earnedBelts: [...prev.earnedBelts, beltId],
+      };
+    });
+    if (newlyEarned) {
+      playVictoryChime(workspace.soundEnabled);
+    }
+  };
+
   const handleOpenDuel = () => {
     setAtelierTab('duel');
+    setActiveView('atelier');
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleOpenBelts = () => {
+    setAtelierTab('ceintures');
     setActiveView('atelier');
     setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -555,7 +595,7 @@ export default function App() {
       updateActiveProgress(() => next);
       return {
         ok: true,
-        message: `Carnet restauré (${next.completedLabs.length} défis, ${next.creations.length} créations, ${next.sessionHistory.length} séances).`,
+        message: `Carnet restauré (${next.completedLabs.length} défis, ${next.earnedBelts.length} ceintures, ${next.creations.length} créations, ${next.sessionHistory.length} séances).`,
       };
     } catch {
       return {
@@ -715,6 +755,34 @@ export default function App() {
             <button
               type="button"
               onClick={() =>
+                setWorkspace((prev) => ({ ...prev, readingComfort: !prev.readingComfort }))
+              }
+              aria-pressed={workspace.readingComfort}
+              title={
+                workspace.readingComfort
+                  ? 'Mode Confort de lecture activé (cliquer pour revenir à la taille standard)'
+                  : 'Activer le mode Confort de lecture (police agrandie et espacement aéré)'
+              }
+              className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                workspace.readingComfort
+                  ? 'bg-[#E6F4EE] text-[#0F5C45] border-[#168061]'
+                  : 'text-[#5A6E66] hover:text-[#132620] bg-[#F3F7F5] hover:bg-[#E6F4EE] border-[#DCE8E2]'
+              }`}
+            >
+              <Type
+                className={`w-3.5 h-3.5 ${
+                  workspace.readingComfort ? 'text-[#168061]' : 'text-[#6C8279]'
+                }`}
+                aria-hidden="true"
+              />
+              <span className="hidden sm:inline">
+                {workspace.readingComfort ? 'Confort Aa+' : 'Aa+'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() =>
                 setWorkspace((prev) => ({ ...prev, soundEnabled: !prev.soundEnabled }))
               }
               aria-pressed={workspace.soundEnabled}
@@ -801,6 +869,7 @@ export default function App() {
               triedPlatforms={progress.triedPlatforms}
               checkedCharterIds={progress.checkedCharterIds}
               checkedHomeIds={progress.checkedHomeIds}
+              earnedBelts={progress.earnedBelts}
               creations={progress.creations}
               duelStats={progress.duelStats}
               sessionHistory={progress.sessionHistory}
@@ -809,6 +878,7 @@ export default function App() {
               onSelectPlatform={handleSelectPlatformAndOpen}
               onOpenGlossary={handleOpenGlossary}
               onOpenDuel={handleOpenDuel}
+              onOpenBelts={handleOpenBelts}
             />
           )}
 
@@ -844,6 +914,8 @@ export default function App() {
               initialTab={atelierTab}
               explorerName={progress.explorerName}
               soundEnabled={workspace.soundEnabled}
+              earnedBelts={progress.earnedBelts}
+              onEarnBelt={handleEarnBelt}
               creations={progress.creations}
               onAddCreation={handleAddCreation}
               onRemoveCreation={handleRemoveCreation}

@@ -19,6 +19,17 @@
   }
 }
 
+/* Mode Confort de lecture / Grande Police pour enfants 9 ans & tablettes */
+html.reading-comfort {
+  font-size: 18px;
+}
+
+html.reading-comfort body {
+  line-height: 1.72;
+  letter-spacing: 0.015em;
+  word-spacing: 0.04em;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -39,5 +50,13 @@
     display: block !important;
     border: 2px solid #168061 !important;
     box-shadow: none !important;
+  }
+  body.printing-paper-kit .print-only-sheet {
+    display: none !important;
+  }
+  body.printing-paper-kit .print-paper-kit {
+    display: block !important;
+    border: none !important;
+    padding: 0 !important;
   }
 }

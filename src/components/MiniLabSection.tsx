@@ -21,6 +21,9 @@ import {
   BookOpenCheck,
   UserRound,
   HardDriveDownload,
+  Cookie,
+  Grid3X3,
+  MessageSquareWarning,
 } from 'lucide-react';
 import { PasswordLab } from './labs/PasswordLab';
 import { PhishingLab } from './labs/PhishingLab';
@@ -42,6 +45,9 @@ import { FakeVsRealLab } from './labs/FakeVsRealLab';
 import { StoryMissionLab } from './labs/StoryMissionLab';
 import { AvatarPseudoLab } from './labs/AvatarPseudoLab';
 import { BackupVaultLab } from './labs/BackupVaultLab';
+import { CookieTrapLab } from './labs/CookieTrapLab';
+import { BinaryPixelLab } from './labs/BinaryPixelLab';
+import { ChatModeratorLab } from './labs/ChatModeratorLab';
 
 export type LabId =
   | 'password'
@@ -63,7 +69,10 @@ export type LabId =
   | 'fakevsreal'
   | 'story'
   | 'avatar'
-  | 'backup';
+  | 'backup'
+  | 'cookies'
+  | 'binary'
+  | 'moderator';
 
 export type LabCategory = 'reflexes' | 'crypto' | 'code';
 
@@ -304,6 +313,39 @@ export const LAB_META: {
     bridgeNote: 'Réflexe d’expert (règle 3-2-1) à appliquer sur les projets Scratch et photos de famille.',
     icon: HardDriveDownload,
   },
+  {
+    id: 'cookies',
+    category: 'reflexes',
+    shortTitle: 'Piège Cookies',
+    fullTitle: 'Le Piège des Cookies (Bannières & Dark patterns)',
+    conceptTitle: 'Déjouer les boutons géants « Tout accepter »',
+    conceptBody:
+      'Certains sites utilisent des pièges visuels (dark patterns) pour t’inciter à accepter des traceurs publicitaires. Chercher le bouton « Refuser » ou « Continuer sans accepter » protège ta vie privée.',
+    bridgeNote: 'À pratiquer en vrai avec un parent sur les sites de jeux ou de coloriages.',
+    icon: Cookie,
+  },
+  {
+    id: 'binary',
+    category: 'code',
+    shortTitle: 'Pixel Binaire',
+    fullTitle: 'Pixel Art & Code Binaire (0 et 1)',
+    conceptTitle: 'Comment l’ordinateur stocke images et lettres',
+    conceptBody:
+      'Une puce électronique ne connaît que deux états : courant éteint (0) et courant allumé (1). En regroupant 8 bits (1 octet), on peut coder n’importe quelle lettre ou pixel d’écran.',
+    bridgeNote: 'Passerelle idéale entre les maths de CM1, le dessin Pixel Art et les CTF.',
+    icon: Grid3X3,
+  },
+  {
+    id: 'moderator',
+    category: 'reflexes',
+    shortTitle: 'Super-Modérateur',
+    fullTitle: 'L’Écran du Super-Modérateur (Chat en ligne)',
+    conceptTitle: 'Bloquer, Signaler, Couper le micro, Prévenir',
+    conceptBody:
+      'Dans un jeu en ligne, on ne répond jamais aux moqueries et on ne donne jamais son école ou sa ville. Les boutons Bloquer, Signaler et Mute existent pour garder des parties sereines.',
+    bridgeNote: 'À prolonger sur Interland (Le Royaume de la Bienveillance) et Roblox.',
+    icon: MessageSquareWarning,
+  },
 ];
 
 const LAB_FILTER_TABS: { id: 'all' | LabCategory; label: string }[] = [
@@ -347,9 +389,9 @@ export function MiniLabSection({
             Le Mini-Labo ({LAB_META.length} défis interactifs)
           </h1>
           <p className="mt-2 text-sm text-[#5A6E66] leading-relaxed">
-            Vingt mini-défis progressifs 100 % locaux dans le navigateur : aventure interactive,
-            fabrique d’avatar PNG, coffre de sauvegarde hors-ligne, permissions tablette, Wi-Fi
-            public, QR codes, AES-GCM, SHA-256, stéganographie PNG et terminal Linux.
+            Vingt-trois mini-défis progressifs 100 % locaux dans le navigateur : aventure
+            interactive, piège des cookies, pixel art binaire 0/1, super-modérateur de chat,
+            avatar PNG, coffre de sauvegarde, AES-GCM, SHA-256, stéganographie et terminal Linux.
           </p>
         </div>
 
@@ -555,6 +597,24 @@ export function MiniLabSection({
             <BackupVaultLab
               isCompleted={completedLabs.includes('backup')}
               onComplete={() => onCompleteLab('backup')}
+            />
+          )}
+          {activeLab === 'cookies' && (
+            <CookieTrapLab
+              isCompleted={completedLabs.includes('cookies')}
+              onComplete={() => onCompleteLab('cookies')}
+            />
+          )}
+          {activeLab === 'binary' && (
+            <BinaryPixelLab
+              isCompleted={completedLabs.includes('binary')}
+              onComplete={() => onCompleteLab('binary')}
+            />
+          )}
+          {activeLab === 'moderator' && (
+            <ChatModeratorLab
+              isCompleted={completedLabs.includes('moderator')}
+              onComplete={() => onCompleteLab('moderator')}
             />
           )}
         </div>

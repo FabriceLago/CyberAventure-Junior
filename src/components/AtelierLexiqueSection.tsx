@@ -13,6 +13,7 @@ import {
   ArrowRight,
   Search,
   Swords,
+  Award,
 } from 'lucide-react';
 import {
   GLOSSARY_TERMS,
@@ -24,11 +25,13 @@ import {
 import type { LabId } from './MiniLabSection';
 import { ParentChildDuelCard } from './ParentChildDuelCard';
 import { CreationsLogCard } from './CreationsLogCard';
+import { CyberBeltsCard } from './CyberBeltsCard';
+import { PrintableKitCard } from './PrintableKitCard';
 import { ReadAloudButton } from './ReadAloudButton';
 import { playTimerDoneChime } from '../utils/kidAudio';
-import type { CreationEntry, DuelStats, SessionLogEntry } from '../types/progress';
+import type { BeltId, CreationEntry, DuelStats, SessionLogEntry } from '../types/progress';
 
-export type AtelierTab = 'projets' | 'seance' | 'lexique' | 'duel';
+export type AtelierTab = 'projets' | 'seance' | 'lexique' | 'duel' | 'ceintures';
 
 interface AtelierLexiqueSectionProps {
   onLaunchLab: (labId: LabId) => void;
@@ -42,6 +45,8 @@ interface AtelierLexiqueSectionProps {
   onRecordDuelResult: (childScore: number, parentScore: number) => void;
   sessionHistory: SessionLogEntry[];
   onLogSession: (title: string, minutes: number) => void;
+  earnedBelts: BeltId[];
+  onEarnBelt: (beltId: BeltId) => void;
 }
 
 export function AtelierLexiqueSection({
@@ -56,6 +61,8 @@ export function AtelierLexiqueSection({
   onRecordDuelResult,
   sessionHistory,
   onLogSession,
+  earnedBelts,
+  onEarnBelt,
 }: AtelierLexiqueSectionProps) {
   const [activeTab, setActiveTab] = useState<AtelierTab>(initialTab);
   const [sessionLoggedMsg, setSessionLoggedMsg] = useState<string | null>(null);
@@ -143,21 +150,21 @@ export function AtelierLexiqueSection({
 
   return (
     <section className="space-y-6">
-      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5 no-print">
         <div className="max-w-2xl">
           <p className="text-xs font-medium text-[#168061] tracking-wide">
-            Fiches prêtes à l’emploi · Séances courtes, duel, créations &amp; lexique
+            Fiches prêtes à l’emploi · Séances, Ceintures, Kit A4, Duel &amp; Lexique
           </p>
           <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#132620]">
-            Atelier projets, duel familial et lexique illustré
+            Atelier, Ceintures Cyber, Kit papier &amp; Duel
           </h1>
           <p className="mt-2.5 text-sm text-[#5A6E66] leading-relaxed">
-            Séance guidée 15–20 min avec minuteur doux, fiches Scratch et Roblox Studio, duel
-            Parent vs Enfant avec carnet de créations, et lexique sans jargon.
+            Minuteur 15–20 min, passage de Ceintures Cyber avec Kit A4 à découper, duel Parent vs
+            Enfant, fiches Scratch/Roblox et lexique illustré avec lecture vocale.
           </p>
         </div>
 
-        {/* 4-Tab Segmented Switcher */}
+        {/* 5-Tab Segmented Switcher */}
         <div
           className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#E7F0EB] rounded-xl self-start lg:self-auto"
           role="tablist"
@@ -168,7 +175,7 @@ export function AtelierLexiqueSection({
             role="tab"
             aria-selected={activeTab === 'seance'}
             onClick={() => setActiveTab('seance')}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'seance'
                 ? 'bg-white text-[#132620] shadow-xs'
                 : 'text-[#5A6E66] hover:text-[#132620]'
@@ -180,9 +187,23 @@ export function AtelierLexiqueSection({
           <button
             type="button"
             role="tab"
+            aria-selected={activeTab === 'ceintures'}
+            onClick={() => setActiveTab('ceintures')}
+            className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              activeTab === 'ceintures'
+                ? 'bg-white text-[#132620] shadow-xs'
+                : 'text-[#5A6E66] hover:text-[#132620]'
+            }`}
+          >
+            <Award className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Ceintures &amp; Kit A4</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
             aria-selected={activeTab === 'duel'}
             onClick={() => setActiveTab('duel')}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'duel'
                 ? 'bg-white text-[#132620] shadow-xs'
                 : 'text-[#5A6E66] hover:text-[#132620]'
@@ -196,7 +217,7 @@ export function AtelierLexiqueSection({
             role="tab"
             aria-selected={activeTab === 'projets'}
             onClick={() => setActiveTab('projets')}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'projets'
                 ? 'bg-white text-[#132620] shadow-xs'
                 : 'text-[#5A6E66] hover:text-[#132620]'
@@ -210,7 +231,7 @@ export function AtelierLexiqueSection({
             role="tab"
             aria-selected={activeTab === 'lexique'}
             onClick={() => setActiveTab('lexique')}
-            className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+            className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
               activeTab === 'lexique'
                 ? 'bg-white text-[#132620] shadow-xs'
                 : 'text-[#5A6E66] hover:text-[#132620]'
@@ -700,6 +721,18 @@ export function AtelierLexiqueSection({
             onAddCreation={onAddCreation}
             onRemoveCreation={onRemoveCreation}
           />
+        </div>
+      )}
+      {activeTab === 'ceintures' && (
+        <div className="space-y-6">
+          <div className="no-print">
+            <CyberBeltsCard
+              earnedBelts={earnedBelts}
+              soundEnabled={soundEnabled}
+              onEarnBelt={onEarnBelt}
+            />
+          </div>
+          <PrintableKitCard explorerName={explorerName} earnedBelts={earnedBelts} />
         </div>
       )}
     </section>

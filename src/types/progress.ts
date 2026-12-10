@@ -2,6 +2,10 @@ import type { LabId } from '../components/MiniLabSection';
 
 export type CreationPlatform = 'Scratch' | 'Code.org' | 'CodeCombat' | 'Roblox Studio' | 'Python';
 
+export type BeltId = 'blanche' | 'jaune' | 'verte' | 'bleue' | 'noire';
+
+export const ALLOWED_BELT_IDS: BeltId[] = ['blanche', 'jaune', 'verte', 'bleue', 'noire'];
+
 export interface CreationEntry {
   id: string;
   platform: CreationPlatform;
@@ -36,6 +40,7 @@ export interface StoredProgress {
   creations: CreationEntry[];
   duelStats: DuelStats;
   sessionHistory: SessionLogEntry[];
+  earnedBelts: BeltId[];
 }
 
 export interface ChildProfile {
@@ -47,6 +52,7 @@ export interface FamilyWorkspaceState {
   activeProfileId: string;
   profiles: ChildProfile[];
   soundEnabled: boolean;
+  readingComfort: boolean;
   parentPinHash: string | null;
 }
 
@@ -77,4 +83,5 @@ export const DEFAULT_PROGRESS: StoredProgress = {
   creations: [],
   duelStats: { ...DEFAULT_DUEL_STATS },
   sessionHistory: [],
+  earnedBelts: [],
 };
