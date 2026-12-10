@@ -257,14 +257,32 @@ export const ALLOWED_PLATFORM_IDS = new Set([
   'codeorg',
   'codecombat',
   'roblox-studio',
+  'passe-ton-hack',
   'picoctf',
   'tryhackme',
   'hackthebox',
 ]);
 
-export const ALLOWED_CHARTER_IDS = new Set(['c1', 'c2', 'c3', 'c4', 'c5']);
+export const ALLOWED_CHARTER_IDS = new Set([
+  'charter-1',
+  'charter-2',
+  'charter-3',
+  'charter-4',
+  'charter-5',
+  'c1',
+  'c2',
+  'c3',
+  'c4',
+  'c5',
+]);
 
 export const ALLOWED_HOME_IDS = new Set([
+  'home-1',
+  'home-2',
+  'home-3',
+  'home-4',
+  'home-5',
+  'home-6',
   'home-roblox-pin',
   'home-child-account',
   'home-2fa',
@@ -389,7 +407,7 @@ export function validateProgressPayload(input: unknown): ValidatedProgressPayloa
       childWins: clampInt(rec.childWins, 10000),
       parentWins: clampInt(rec.parentWins, 10000),
       draws: clampInt(rec.draws, 10000),
-      bestChildScore: clampInt(rec.bestChildScore, 6),
+      bestChildScore: clampInt(rec.bestChildScore, 10),
       lastPlayedAt: sanitizeDisplayName(rec.lastPlayedAt, 24),
     };
   };

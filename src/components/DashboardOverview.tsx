@@ -246,7 +246,7 @@ export function DashboardOverview({
         </div>
       </div>
 
-      {/* 4 KPI Metric Cards (Signature Clean Healthcare/Analytics Dashboard Row) */}
+      {/* 4 KPI Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <button
           type="button"
@@ -503,7 +503,7 @@ export function DashboardOverview({
           <div>
             <h2 className="text-lg font-bold text-[#132620]">Avancement global</h2>
             <p className="text-xs text-[#5A6E66] mt-0.5">
-              Défis, objectifs du parcours, charte éthique et réglages maison
+              Défis, ceintures, objectifs du parcours, charte éthique et réglages maison
             </p>
           </div>
 

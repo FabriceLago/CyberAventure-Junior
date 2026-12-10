@@ -73,7 +73,7 @@ export function PWAInstallButton() {
                   Fais défiler puis touche <strong>Sur l’écran d’accueil</strong>.
                 </li>
                 <li>
-                  Confirme sur <strong>Ajouter</strong> : les 20 défis fonctionneront même sans
+                  Confirme sur <strong>Ajouter</strong> : les 23 défis fonctionneront même sans
                   Wi-Fi !
                 </li>
               </ol>
@@ -119,7 +119,7 @@ export function OfflineIndicator() {
       className="fixed bottom-4 left-4 z-50 inline-flex items-center gap-2 rounded-xl bg-[#132620] text-[#E6F4EE] border border-[#2C4F43] px-3.5 py-2 text-xs font-medium shadow-md"
     >
       <WifiOff className="w-3.5 h-3.5 text-[#7DE0B8] shrink-0" aria-hidden="true" />
-      <span>Mode hors-ligne actif · Les 20 défis restent jouables localement</span>
+      <span>Mode hors-ligne actif · Les 23 défis restent jouables localement</span>
     </div>
   );
 }

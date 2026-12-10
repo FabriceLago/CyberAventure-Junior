@@ -18,7 +18,7 @@ export default defineConfig(() => {
           name: 'CyberAventure Junior',
           short_name: 'CyberJunior',
           description:
-            'Atelier ludique et 20 mini-défis de cybersécurité pour initier son enfant de 9 ans en toute sécurité.',
+            'Atelier ludique et 23 mini-défis de cybersécurité pour initier son enfant de 9 ans en toute sécurité.',
           theme_color: '#168061',
           background_color: '#F3F7F5',
           display: 'standalone',
