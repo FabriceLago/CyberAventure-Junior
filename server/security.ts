@@ -31,16 +31,17 @@ export function getEnvConfig(): EnvConfig {
     .filter(Boolean);
 
   const allowedOrigins: string[] = [];
-  if (appUrl) {
+  const vercelHosts = [
+    process.env.VERCEL_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL,
+  ]
+    .map((h) => (h ?? '').trim())
+    .filter(Boolean);
+
+  for (const rawUrl of [appUrl, ...extraOrigins, ...vercelHosts.map((h) => `https://${h}`)]) {
+    if (!rawUrl) continue;
     try {
-      allowedOrigins.push(new URL(appUrl).origin);
-    } catch {
-      // Ignore malformed APP_URL placeholder
-    }
-  }
-  for (const origin of extraOrigins) {
-    try {
-      allowedOrigins.push(new URL(origin).origin);
+      allowedOrigins.push(new URL(rawUrl).origin);
     } catch {
       // Ignore malformed origin entries
     }
