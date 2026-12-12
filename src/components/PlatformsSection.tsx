@@ -1,13 +1,15 @@
 import { useState } from 'react';
-import { Check, ExternalLink, ChevronDown, ChevronUp } from 'lucide-react';
+import { Check, ExternalLink, ChevronDown, ChevronUp, Play } from 'lucide-react';
 import { PLATFORMS, type PlatformCategory } from '../content/cyberData';
 import { safeExternalHttpsUrl } from '../utils/fileValidation';
+import { EmbeddedPlatformArena } from './platforms/EmbeddedPlatformArena';
 
 interface PlatformsSectionProps {
   selectedPlatformId: string | null;
   onSelectPlatform: (id: string | null) => void;
   triedPlatforms: string[];
   onToggleTriedPlatform: (id: string) => void;
+  onMarkTriedPlatform: (id: string) => void;
 }
 
 const CATEGORY_TABS: { id: 'all' | PlatformCategory; label: string }[] = [
@@ -23,27 +25,40 @@ export function PlatformsSection({
   onSelectPlatform,
   triedPlatforms,
   onToggleTriedPlatform,
+  onMarkTriedPlatform,
 }: PlatformsSectionProps) {
   const [activeCategory, setActiveCategory] = useState<'all' | PlatformCategory>('all');
+  const [playingPlatformId, setPlayingPlatformId] = useState<string | null>(null);
 
   const filteredPlatforms =
     activeCategory === 'all'
       ? PLATFORMS
       : PLATFORMS.filter((platform) => platform.category === activeCategory);
 
+  const playingPlatform = playingPlatformId
+    ? PLATFORMS.find((p) => p.id === playingPlatformId) ?? null
+    : null;
+
+  const handleOpenIntegrated = (id: string) => {
+    setPlayingPlatformId(id);
+    onSelectPlatform(id);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <section className="space-y-6">
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-5">
         <div className="max-w-2xl">
           <p className="text-xs font-medium text-[#168061] tracking-wide">
-            Sélection vérifiée · Du jeu navigateur au CTF junior
+            9 plateformes intégrées · Jouables ici sans compte ni sortie du site
           </p>
           <h1 className="mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-[#132620]">
-            Les meilleures plateformes adaptées à son âge
+            Les 9 plateformes adaptées à son âge, prêtes à jouer
           </h1>
           <p className="mt-2.5 text-sm text-[#5A6E66] leading-relaxed">
-            Cliquez sur une plateforme pour voir son intérêt exact en cybersécurité, une première
-            mission concrète à lancer ensemble et les réglages parentaux recommandés.
+            Clique sur <strong>Jouer ici</strong> pour ouvrir une version interactive intégrée de
+            chaque plateforme directement dans CyberAventure Junior (hors-ligne et sans inscription),
+            ou déplie sa fiche pour les conseils parentaux.
           </p>
         </div>
 
@@ -75,18 +90,33 @@ export function PlatformsSection({
         </div>
       </div>
 
+      {/* Active Integrated Platform Arena */}
+      {playingPlatform && (
+        <EmbeddedPlatformArena
+          platform={playingPlatform}
+          triedPlatforms={triedPlatforms}
+          onSwitchPlatform={(id) => {
+            setPlayingPlatformId(id);
+            onSelectPlatform(id);
+          }}
+          onClose={() => setPlayingPlatformId(null)}
+          onMarkTried={onMarkTriedPlatform}
+        />
+      )}
+
       {/* Platform Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {filteredPlatforms.map((platform) => {
           const isExpanded = selectedPlatformId === platform.id;
           const isTried = triedPlatforms.includes(platform.id);
+          const isPlaying = playingPlatformId === platform.id;
 
           return (
             <article
               key={platform.id}
               id={`platform-card-${platform.id}`}
               className={`bg-white rounded-2xl border transition-colors duration-150 flex flex-col justify-between p-6 ${
-                isExpanded
+                isPlaying || isExpanded
                   ? 'border-[#168061] ring-1 ring-[#168061]/20'
                   : 'border-[#E2ECE7] hover:border-[#B6D9CA]'
               }`}
@@ -130,9 +160,20 @@ export function PlatformsSection({
                       <p className="text-xs font-semibold text-[#9A5B13]">Conseil parental</p>
                       <p className="mt-1 text-[#2A3E36] leading-relaxed">{platform.parentTip}</p>
                     </div>
-                    <p className="text-xs text-[#5A6E66]">
-                      Format : {platform.format} · Éditeur : {platform.publisher}
-                    </p>
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs text-[#5A6E66]">
+                      <span>
+                        Format : {platform.format} · {platform.publisher}
+                      </span>
+                      <a
+                        href={safeExternalHttpsUrl(platform.url)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-semibold text-[#168061] hover:text-[#0F5C45] whitespace-nowrap"
+                      >
+                        <span>Site officiel</span>
+                        <ExternalLink className="w-3 h-3" aria-hidden="true" />
+                      </a>
+                    </div>
                   </div>
                 )}
               </div>
@@ -142,9 +183,9 @@ export function PlatformsSection({
                   type="button"
                   onClick={() => onSelectPlatform(isExpanded ? null : platform.id)}
                   aria-expanded={isExpanded}
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#132620] hover:text-[#168061] py-2 px-2.5 -ml-2.5 rounded-lg hover:bg-[#F3F7F5] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#132620] hover:text-[#168061] py-2 px-2 -ml-2 rounded-lg hover:bg-[#F3F7F5] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
-                  <span>{isExpanded ? 'Réduire' : 'Détails & mission'}</span>
+                  <span>{isExpanded ? 'Réduire' : 'Détails'}</span>
                   {isExpanded ? (
                     <ChevronUp className="w-3.5 h-3.5" aria-hidden="true" />
                   ) : (
@@ -157,24 +198,22 @@ export function PlatformsSection({
                     type="button"
                     onClick={() => onToggleTriedPlatform(platform.id)}
                     aria-pressed={isTried}
-                    className={`text-xs font-medium px-3 py-2 rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                    className={`text-xs font-medium px-2.5 py-2 rounded-lg border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                       isTried
                         ? 'bg-[#E6F4EE] border-[#B6D9CA] text-[#0F5C45] hover:bg-[#D6EFE3]'
                         : 'bg-white border-[#DCE8E2] text-[#5A6E66] hover:bg-[#F3F7F5] hover:text-[#132620]'
                     }`}
                   >
-                    {isTried ? 'Déjà testé' : 'Marquer testé'}
+                    {isTried ? 'Testé' : 'Marquer'}
                   </button>
-                  <a
-                    href={safeExternalHttpsUrl(platform.url)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#168061] hover:text-[#0F5C45] px-2.5 py-2 rounded-lg hover:bg-[#E6F4EE] transition-colors whitespace-nowrap shrink-0"
-                    aria-label={`Ouvrir le site officiel de ${platform.name}`}
+                  <button
+                    type="button"
+                    onClick={() => handleOpenIntegrated(platform.id)}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-white bg-[#168061] hover:bg-[#11694F] px-3 py-2 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <span>Site</span>
-                    <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
-                  </a>
+                    <Play className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{isPlaying ? 'En cours' : 'Jouer ici'}</span>
+                  </button>
                 </div>
               </div>
             </article>
@@ -184,3 +223,4 @@ export function PlatformsSection({
     </section>
   );
 }
+

@@ -17,8 +17,13 @@ export function getEnvConfig(): EnvConfig {
   if (cachedEnv) return cachedEnv;
 
   const rawEnv = process.env.NODE_ENV ?? 'development';
+  const isVercelProd = process.env.VERCEL_ENV === 'production';
   const nodeEnv: EnvConfig['nodeEnv'] =
-    rawEnv === 'production' || rawEnv === 'test' ? rawEnv : 'development';
+    rawEnv === 'production' || isVercelProd
+      ? 'production'
+      : rawEnv === 'test'
+      ? 'test'
+      : 'development';
   const isProduction = nodeEnv === 'production';
 
   const parsedPort = Number.parseInt(process.env.PORT ?? '3000', 10);
@@ -73,6 +78,9 @@ export function hashPassword(password: string): string {
   const derived = crypto.scryptSync(password, salt, 64, { N: 16384, r: 8, p: 1 }).toString('hex');
   return `scrypt$${salt}$${derived}`;
 }
+
+// Precomputed dummy scrypt hash used to equalize login latency when an account does not exist
+export const DUMMY_PASSWORD_HASH = hashPassword(crypto.randomBytes(24).toString('hex'));
 
 export function verifyPassword(password: string, storedHash: string): boolean {
   const parts = storedHash.split('$');
@@ -134,23 +142,24 @@ export function sanitizeDisplayName(name: unknown, maxLen = 24): string {
 }
 
 export function getClientIp(req: Request): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.length > 0) {
-    return forwarded.split(',')[0].trim().slice(0, 64);
-  }
+  // Rely on Express req.ip (respects app.set('trust proxy', 1)) so clients cannot spoof X-Forwarded-For
   return (req.ip || req.socket.remoteAddress || 'unknown').slice(0, 64);
 }
 
 export function parseCookies(cookieHeader: string | undefined): Record<string, string> {
   const out: Record<string, string> = {};
-  if (!cookieHeader) return out;
+  if (!cookieHeader || cookieHeader.length > 4096) return out;
   for (const pair of cookieHeader.split(';')) {
     const idx = pair.indexOf('=');
     if (idx <= 0) continue;
     const key = pair.slice(0, idx).trim();
     const val = pair.slice(idx + 1).trim();
     if (key && key !== '__proto__' && key !== 'constructor' && key !== 'prototype') {
-      out[key] = decodeURIComponent(val);
+      try {
+        out[key] = decodeURIComponent(val);
+      } catch {
+        // Ignore malformed percent-encoded cookie values safely
+      }
     }
   }
   return out;
@@ -183,12 +192,42 @@ export function clearSessionCookie(res: Response): void {
   res.setHeader('Set-Cookie', cookieParts.join('; '));
 }
 
+export function isTrustedHost(rawHost: string | undefined): string | null {
+  if (!rawHost || typeof rawHost !== 'string') return null;
+  const host = rawHost.trim().toLowerCase();
+  // Strict hostname[:port] validation (blocks CR/LF, userinfo @, path injection)
+  if (!/^[a-z0-9.-]+(?::\d{1,5})?$/.test(host) || host.includes('..')) {
+    return null;
+  }
+
+  const env = getEnvConfig();
+  if (env.allowedOrigins.length > 0) {
+    const allowedHosts = env.allowedOrigins.map((origin) => {
+      try {
+        return new URL(origin).host.toLowerCase();
+      } catch {
+        return '';
+      }
+    });
+    if (allowedHosts.includes(host)) {
+      return host;
+    }
+    return null;
+  }
+
+  return host;
+}
+
 export function isAllowedOrigin(req: Request, originHeader: string | undefined): boolean {
   if (!originHeader) return true;
   let parsedOrigin: URL;
   try {
     parsedOrigin = new URL(originHeader);
   } catch {
+    return false;
+  }
+
+  if (parsedOrigin.protocol !== 'https:' && parsedOrigin.protocol !== 'http:') {
     return false;
   }
 
@@ -214,6 +253,17 @@ export function isAllowedOrigin(req: Request, originHeader: string | undefined):
   }
 
   return false;
+}
+
+export function isAllowedReferer(req: Request): boolean {
+  const referer = req.headers.referer;
+  if (!referer || typeof referer !== 'string') return true;
+  try {
+    const parsed = new URL(referer);
+    return isAllowedOrigin(req, parsed.origin);
+  } catch {
+    return false;
+  }
 }
 
 // Strict allowlists for server-side validation of progress payloads

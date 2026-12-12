@@ -46,11 +46,18 @@ export function getDb(): DatabaseSync {
       fs.mkdirSync(DATA_DIR, { recursive: true, mode: 0o700 });
     }
     db = new DatabaseSync(DB_PATH);
+    try {
+      fs.chmodSync(DB_PATH, 0o600);
+    } catch {
+      // Ignore on filesystems that do not support POSIX chmod
+    }
     db.exec('PRAGMA journal_mode = WAL;');
   } catch {
     db = new DatabaseSync(':memory:');
   }
   db.exec('PRAGMA foreign_keys = ON;');
+  db.exec('PRAGMA secure_delete = ON;');
+  db.exec('PRAGMA busy_timeout = 5000;');
 
   db.exec(`
     CREATE TABLE IF NOT EXISTS users (
@@ -97,6 +104,10 @@ export function getDb(): DatabaseSync {
       detail TEXT NOT NULL,
       created_at INTEGER NOT NULL
     );
+
+    CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
+    CREATE INDEX IF NOT EXISTS idx_password_resets_user_id ON password_resets(user_id);
+    CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at);
   `);
 
   dbInstance = db;
@@ -243,19 +254,28 @@ export function consumePasswordReset(
   tokenHash: string
 ): { ok: true; userId: number } | { ok: false; reason: 'invalid' | 'expired' | 'used' } {
   const db = getDb();
+  const now = Date.now();
+  // Atomic single-statement consumption prevents TOCTOU race conditions on reset tokens
+  const updateRes = db
+    .prepare(
+      'UPDATE password_resets SET used = 1 WHERE token_hash = ? AND used = 0 AND expires_at > ?'
+    )
+    .run(tokenHash, now);
+
   const row = db
     .prepare('SELECT user_id, expires_at, used FROM password_resets WHERE token_hash = ?')
     .get(tokenHash) as { user_id: number; expires_at: number; used: number } | undefined;
 
+  if (Number(updateRes.changes) === 1 && row) {
+    return { ok: true, userId: row.user_id };
+  }
+
   if (!row) return { ok: false, reason: 'invalid' };
-  if (row.used !== 0) return { ok: false, reason: 'used' };
-  if (Date.now() > row.expires_at) {
+  if (now > row.expires_at) {
     db.prepare('UPDATE password_resets SET used = 1 WHERE token_hash = ?').run(tokenHash);
     return { ok: false, reason: 'expired' };
   }
-
-  db.prepare('UPDATE password_resets SET used = 1 WHERE token_hash = ?').run(tokenHash);
-  return { ok: true, userId: row.user_id };
+  return { ok: false, reason: 'used' };
 }
 
 export function saveUserProgress(userId: number, payloadJson: string): void {
@@ -297,6 +317,10 @@ export function logSecurityEvent(params: {
     params.detail.slice(0, 280),
     Date.now()
   );
+  // Enforce bounded retention (keep most recent 1000 audit entries to prevent disk exhaustion)
+  db.prepare(
+    `DELETE FROM audit_logs WHERE id NOT IN (SELECT id FROM audit_logs ORDER BY id DESC LIMIT 1000)`
+  ).run();
 }
 
 export function getRecentAuditLogs(limit = 40): DbAuditLog[] {

@@ -12,6 +12,7 @@ import {
   Users,
   Plus,
   Trash2,
+  FileText,
 } from 'lucide-react';
 import {
   ETHICAL_CHARTER,
@@ -680,6 +681,42 @@ export function ParentGuideSection({
               className="sr-only"
             />
           </label>
+        </div>
+      </div>
+
+      {/* Project Documentation PDF Downloads (PRD & PRT) */}
+      <div className="bg-white border border-[#E2ECE7] rounded-2xl p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-5 no-print">
+        <div className="max-w-2xl">
+          <p className="text-xs font-semibold text-[#168061]">
+            Documentation officielle · Format A4 prêt à partager ou imprimer
+          </p>
+          <h2 className="mt-1 text-lg font-bold text-[#132620]">
+            Télécharger le PRD et le PRT en PDF
+          </h2>
+          <p className="mt-1.5 text-sm text-[#5A6E66] leading-relaxed">
+            Retrouvez le <strong>PRD</strong> (Document d’Exigences Produit : vision, personas,
+            9 plateformes, 23 défis, KPIs) et le <strong>PRT</strong> (Spécifications Techniques,
+            sécurité, déploiement et 18 scénarios de recette validés).
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <a
+            href="/docs/CyberAventure-Junior-PRD.pdf"
+            download="CyberAventure-Junior-PRD.pdf"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-white bg-[#168061] hover:bg-[#11694F] rounded-xl transition-colors whitespace-nowrap shrink-0"
+          >
+            <FileText className="w-4 h-4" aria-hidden="true" />
+            <span>Télécharger le PRD (.pdf)</span>
+          </a>
+          <a
+            href="/docs/CyberAventure-Junior-PRT.pdf"
+            download="CyberAventure-Junior-PRT.pdf"
+            className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#0F5C45] bg-[#E6F4EE] hover:bg-[#D6EFE3] rounded-xl transition-colors whitespace-nowrap shrink-0"
+          >
+            <FileText className="w-4 h-4" aria-hidden="true" />
+            <span>Télécharger le PRT (.pdf)</span>
+          </a>
         </div>
       </div>
 

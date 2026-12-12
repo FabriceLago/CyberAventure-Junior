@@ -335,6 +335,21 @@ export default function App() {
     }));
   };
 
+  const handleMarkTriedPlatform = (id: string) => {
+    let newlyMarked = false;
+    updateActiveProgress((prev) => {
+      if (prev.triedPlatforms.includes(id)) return prev;
+      newlyMarked = true;
+      return {
+        ...prev,
+        triedPlatforms: [...prev.triedPlatforms, id],
+      };
+    });
+    if (newlyMarked) {
+      playVictoryChime(workspace.soundEnabled);
+    }
+  };
+
   const handleCompleteLab = (id: LabId) => {
     let newlyCompleted = false;
     updateActiveProgress((prev) => {
@@ -896,6 +911,7 @@ export default function App() {
               onSelectPlatform={setSelectedPlatformId}
               triedPlatforms={progress.triedPlatforms}
               onToggleTriedPlatform={handleToggleTriedPlatform}
+              onMarkTriedPlatform={handleMarkTriedPlatform}
             />
           )}
 
