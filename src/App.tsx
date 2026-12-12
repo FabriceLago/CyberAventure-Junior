@@ -102,7 +102,7 @@ function sanitizeStoredProgress(source: Partial<StoredProgress>): StoredProgress
           childWins: clampInt(rawDuel.childWins, 10000),
           parentWins: clampInt(rawDuel.parentWins, 10000),
           draws: clampInt(rawDuel.draws, 10000),
-          bestChildScore: clampInt(rawDuel.bestChildScore, 6),
+          bestChildScore: clampInt(rawDuel.bestChildScore, 10),
           lastPlayedAt: cleanStr(rawDuel.lastPlayedAt, 24),
         }
       : { ...DEFAULT_DUEL_STATS };

@@ -209,13 +209,15 @@ export function isTrustedHost(rawHost: string | undefined): string | null {
         return '';
       }
     });
-    if (allowedHosts.includes(host)) {
-      return host;
-    }
+    return allowedHosts.includes(host) ? host : null;
+  }
+
+  // Never trust an arbitrary Host header for redirects in production if no trusted origin is configured
+  if (env.isProduction) {
     return null;
   }
 
-  return host;
+  return host === 'localhost:3000' || host === '127.0.0.1:3000' ? host : null;
 }
 
 export function isAllowedOrigin(req: Request, originHeader: string | undefined): boolean {

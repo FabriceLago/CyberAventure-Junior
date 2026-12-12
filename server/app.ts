@@ -2,11 +2,14 @@ import 'dotenv/config';
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import {
   clearSessionCookie,
+  DUMMY_PASSWORD_HASH,
   generateOpaqueToken,
   getClientIp,
   getEnvConfig,
   hashPassword,
   isAllowedOrigin,
+  isAllowedReferer,
+  isTrustedHost,
   parseCookies,
   safeEqualStrings,
   sanitizeDisplayName,
@@ -51,17 +54,29 @@ export function createApiApp(): Express {
   app.disable('x-powered-by');
 
   const authRateLimiter = new SlidingWindowRateLimiter(15, 15 * 60 * 1000);
+  const accountLoginLimiter = new SlidingWindowRateLimiter(8, 15 * 60 * 1000);
+  const accountResetLimiter = new SlidingWindowRateLimiter(5, 15 * 60 * 1000);
   const apiRateLimiter = new SlidingWindowRateLimiter(120, 60 * 1000);
 
-  // 1. HTTPS enforcement in production (behind reverse proxy)
+  // 1. HTTPS enforcement in production (behind reverse proxy, hardened against Host-header open redirects)
   app.use((req: Request, res: Response, next: NextFunction) => {
     const proto = req.headers['x-forwarded-proto'];
     if (env.isProduction && typeof proto === 'string' && proto.split(',')[0].trim() === 'http') {
-      const host = req.headers.host;
-      if (host) {
-        res.redirect(301, `https://${host}${req.originalUrl}`);
+      const trustedHost = isTrustedHost(req.headers.host);
+      if (trustedHost) {
+        const safePath = `/${req.originalUrl.replace(/^\/+/, '')}`;
+        res.redirect(301, `https://${trustedHost}${safePath}`);
         return;
       }
+      logSecurityEvent({
+        eventType: 'HOST_HEADER_REJECTED',
+        severity: 'high',
+        ip: getClientIp(req),
+        path: req.originalUrl,
+        detail: 'En-tête Host non approuvé rejeté lors de la redirection HTTPS.',
+      });
+      res.status(400).json({ error: 'En-tête Host invalide.' });
+      return;
     }
     next();
   });
@@ -88,31 +103,67 @@ export function createApiApp(): Express {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
     res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+    res.setHeader('X-Permitted-Cross-Domain-Policies', 'none');
+    res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
     next();
   });
 
-  // 3. Block exposed sensitive files & dotfiles explicitly
+  // Never cache sensitive API responses and isolate API resources to same-origin
+  app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
+    res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
+    res.setHeader('Pragma', 'no-cache');
+    res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+    next();
+  });
+
+  // 3. Block exposed sensitive files, dotfiles, source configs & encoded traversal probes
   const BLOCKED_PATH_PATTERNS = [
     /^\/\.env/i,
     /^\/\.git/i,
     /^\/\.gitignore$/i,
+    /^\/\.aistudio(\/|$)/i,
     /^\/server(\.ts|\/|$)/i,
+    /^\/scripts(\/|$)/i,
     /^\/data(\/|$)/i,
+    /^\/src\/data(\/|$)/i,
+    /^\/api\/index\.ts$/i,
     /^\/package(-lock)?\.json$/i,
     /^\/bun\.lockb?$/i,
     /^\/tsconfig\.json$/i,
-    /\.(db|sqlite|sqlite3|bak|sql|pem|key)$/i,
+    /^\/vercel\.json$/i,
+    /^\/vite\.config\.(ts|js|mjs)$/i,
+    /^\/metadata\.json$/i,
+    /\.(db|sqlite|sqlite3|bak|sql|pem|key|map)$/i,
   ];
 
   app.use((req: Request, res: Response, next: NextFunction) => {
-    const reqPath = req.path;
-    if (BLOCKED_PATH_PATTERNS.some((pattern) => pattern.test(reqPath))) {
+    let decodedPath: string;
+    try {
+      decodedPath = decodeURIComponent(req.path);
+    } catch {
+      logSecurityEvent({
+        eventType: 'MALFORMED_PATH_PROBE',
+        severity: 'warn',
+        ip: getClientIp(req),
+        path: req.path,
+        detail: 'Encodage URL malformé bloqué.',
+      });
+      res.status(400).json({ error: 'Chemin URL invalide.' });
+      return;
+    }
+
+    const hasTraversal =
+      decodedPath.includes('..') ||
+      decodedPath.includes('\0') ||
+      decodedPath.includes('\\');
+
+    if (hasTraversal || BLOCKED_PATH_PATTERNS.some((pattern) => pattern.test(decodedPath))) {
       logSecurityEvent({
         eventType: 'EXPOSED_FILE_PROBE',
         severity: 'high',
         ip: getClientIp(req),
-        path: reqPath,
-        detail: 'Tentative d’accès à un fichier sensible bloquée.',
+        path: decodedPath,
+        detail: 'Tentative d’accès à un fichier sensible ou traversée de répertoire bloquée.',
       });
       res.status(403).json({ error: 'Accès interdit.' });
       return;
@@ -202,6 +253,19 @@ export function createApiApp(): Express {
         detail: 'Requête mutante avec origine invalide bloquée.',
       });
       res.status(403).json({ error: 'Requête bloquée par la protection CSRF (origine invalide).' });
+      return;
+    }
+
+    if (!origin && !isAllowedReferer(req)) {
+      logSecurityEvent({
+        eventType: 'CSRF_REFERER_MISMATCH',
+        severity: 'high',
+        ip: getClientIp(req),
+        path: req.originalUrl,
+        actorEmail: req.authSession?.user.email,
+        detail: 'Requête mutante avec Referer externe bloquée.',
+      });
+      res.status(403).json({ error: 'Requête bloquée par la protection CSRF (Referer invalide).' });
       return;
     }
 
@@ -297,7 +361,12 @@ export function createApiApp(): Express {
     next();
   }
 
-  function issueUserSession(res: Response, user: DbUser): { csrfToken: string } {
+  function issueUserSession(req: Request, res: Response, user: DbUser): { csrfToken: string } {
+    // Rotate session on login/register/setup to prevent session fixation
+    const existingCookies = parseCookies(req.headers.cookie);
+    if (existingCookies.ca_session) {
+      deleteSession(sha256Hex(existingCookies.ca_session));
+    }
     const rawToken = generateOpaqueToken(32);
     const csrfToken = generateOpaqueToken(24);
     createSession(sha256Hex(rawToken), user.id, csrfToken);
@@ -362,7 +431,7 @@ export function createApiApp(): Express {
     }
 
     const user = createUser(email, hashPassword(req.body.password), 'admin', displayName);
-    const { csrfToken } = issueUserSession(res, user);
+    const { csrfToken } = issueUserSession(req, res, user);
 
     logSecurityEvent({
       eventType: 'ADMIN_CLAIMED',
@@ -399,7 +468,7 @@ export function createApiApp(): Express {
     }
 
     const user = createUser(email, hashPassword(req.body.password), 'parent', displayName);
-    const { csrfToken } = issueUserSession(res, user);
+    const { csrfToken } = issueUserSession(req, res, user);
 
     logSecurityEvent({
       eventType: 'USER_REGISTERED',
@@ -424,6 +493,24 @@ export function createApiApp(): Express {
       return;
     }
 
+    // Per-account rate limit prevents distributed brute-force targeting a single parent email
+    const accountCheck = accountLoginLimiter.check(`login-acct:${email}`);
+    if (!accountCheck.allowed) {
+      logSecurityEvent({
+        eventType: 'RATE_LIMIT_ACCOUNT_LOGIN',
+        severity: 'high',
+        ip: getClientIp(req),
+        path: req.originalUrl,
+        actorEmail: email,
+        detail: 'Trop d’échecs de connexion ciblant ce compte parent.',
+      });
+      res.setHeader('Retry-After', String(accountCheck.retryAfterSec));
+      res.status(429).json({
+        error: `Compte temporairement protégé. Réessayez dans ${accountCheck.retryAfterSec} secondes.`,
+      });
+      return;
+    }
+
     let user = findUserByEmail(email);
 
     // If ADMIN_PASSCODE env var is configured, it overrides any fallback hash for the admin account
@@ -434,6 +521,7 @@ export function createApiApp(): Express {
       if (!user && !hasAdminUser()) {
         user = createUser(email, hashPassword(password), 'admin', 'Parent Admin');
       } else if (!user) {
+        verifyPassword(password, DUMMY_PASSWORD_HASH);
         logSecurityEvent({
           eventType: 'LOGIN_FAILED',
           severity: 'warn',
@@ -445,20 +533,27 @@ export function createApiApp(): Express {
         res.status(401).json({ error: 'Identifiants incorrects.' });
         return;
       }
-    } else if (!user || !verifyPassword(password, user.password_hash)) {
-      logSecurityEvent({
-        eventType: 'LOGIN_FAILED',
-        severity: 'warn',
-        ip: getClientIp(req),
-        path: req.originalUrl,
-        actorEmail: email,
-        detail: 'Échec de connexion (identifiants invalides).',
-      });
-      res.status(401).json({ error: 'Identifiants incorrects.' });
-      return;
+    } else {
+      // Equalize scrypt verification time even when the email does not exist
+      const validPassword = user
+        ? verifyPassword(password, user.password_hash)
+        : (verifyPassword(password, DUMMY_PASSWORD_HASH), false);
+
+      if (!user || !validPassword) {
+        logSecurityEvent({
+          eventType: 'LOGIN_FAILED',
+          severity: 'warn',
+          ip: getClientIp(req),
+          path: req.originalUrl,
+          actorEmail: email,
+          detail: 'Échec de connexion (identifiants invalides).',
+        });
+        res.status(401).json({ error: 'Identifiants incorrects.' });
+        return;
+      }
     }
 
-    const { csrfToken } = issueUserSession(res, user);
+    const { csrfToken } = issueUserSession(req, res, user);
     logSecurityEvent({
       eventType: 'LOGIN_SUCCESS',
       severity: 'info',
@@ -488,6 +583,23 @@ export function createApiApp(): Express {
     const email = validateEmail(req.body?.email);
     if (!email) {
       res.status(400).json({ error: 'Adresse e-mail invalide.' });
+      return;
+    }
+
+    const resetAccountCheck = accountResetLimiter.check(`reset-acct:${email}`);
+    if (!resetAccountCheck.allowed) {
+      logSecurityEvent({
+        eventType: 'RATE_LIMIT_ACCOUNT_RESET',
+        severity: 'warn',
+        ip: getClientIp(req),
+        path: req.originalUrl,
+        actorEmail: email,
+        detail: 'Trop de demandes de réinitialisation pour ce compte.',
+      });
+      res.setHeader('Retry-After', String(resetAccountCheck.retryAfterSec));
+      res.status(429).json({
+        error: `Trop de demandes de réinitialisation. Patientez ${resetAccountCheck.retryAfterSec} secondes.`,
+      });
       return;
     }
 
@@ -618,7 +730,7 @@ export function createApiApp(): Express {
     res.status(404).json({ error: 'Route API introuvable.' });
   });
 
-  // Centralized error handler (never exposes stack traces in production)
+  // Centralized error handler (never exposes stack traces or debug details in production)
   app.use((err: Error & { type?: string }, req: Request, res: Response, _next: NextFunction) => {
     if (err.type === 'entity.too.large') {
       logSecurityEvent({
@@ -632,6 +744,18 @@ export function createApiApp(): Express {
       return;
     }
 
+    if (err.type === 'entity.parse.failed') {
+      logSecurityEvent({
+        eventType: 'MALFORMED_JSON',
+        severity: 'warn',
+        ip: getClientIp(req),
+        path: req.originalUrl,
+        detail: 'Corps JSON malformé rejeté.',
+      });
+      res.status(400).json({ error: 'Format JSON invalide.' });
+      return;
+    }
+
     logSecurityEvent({
       eventType: 'SERVER_ERROR',
       severity: 'warn',
@@ -640,11 +764,7 @@ export function createApiApp(): Express {
       detail: 'Erreur interne interceptée sans exposition de trace.',
     });
 
-    if (env.isProduction) {
-      res.status(500).json({ error: 'Une erreur interne est survenue.' });
-    } else {
-      res.status(500).json({ error: 'Une erreur serveur est survenue.' });
-    }
+    res.status(500).json({ error: 'Une erreur interne est survenue.' });
   });
 
   return app;
