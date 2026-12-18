@@ -269,32 +269,6 @@ export function createApiApp(): Express {
       return;
     }
 
-    if (!origin && !isAllowedReferer(req)) {
-      logSecurityEvent({
-        eventType: 'CSRF_REFERER_MISMATCH',
-        severity: 'high',
-        ip: getClientIp(req),
-        path: req.originalUrl,
-        actorEmail: req.authSession?.user.email,
-        detail: 'Requête mutante avec Referer externe bloquée.',
-      });
-      res.status(403).json({ error: 'Requête bloquée par la protection CSRF (Referer invalide).' });
-      return;
-    }
-
-    if (!origin && !isAllowedReferer(req)) {
-      logSecurityEvent({
-        eventType: 'CSRF_REFERER_MISMATCH',
-        severity: 'high',
-        ip: getClientIp(req),
-        path: req.originalUrl,
-        actorEmail: req.authSession?.user.email,
-        detail: 'Requête mutante avec Referer externe bloquée.',
-      });
-      res.status(403).json({ error: 'Requête bloquée par la protection CSRF (Referer invalide).' });
-      return;
-    }
-
     // Require X-Requested-With on all mutating calls (blocks plain cross-site HTML forms)
     const requestedWith = req.headers['x-requested-with'];
     if (requestedWith !== 'CyberAventure') {
@@ -479,40 +453,6 @@ export function createApiApp(): Express {
     const email = validateEmail(req.body?.email);
     if (!email) {
       res.status(400).json({ error: 'Adresse e-mail invalide.' });
-      return;
-    }
-
-    const resetAccountCheck = accountResetLimiter.check(`reset-acct:${email}`);
-    if (!resetAccountCheck.allowed) {
-      logSecurityEvent({
-        eventType: 'RATE_LIMIT_ACCOUNT_RESET',
-        severity: 'warn',
-        ip: getClientIp(req),
-        path: req.originalUrl,
-        actorEmail: email,
-        detail: 'Trop de demandes de réinitialisation pour ce compte.',
-      });
-      res.setHeader('Retry-After', String(resetAccountCheck.retryAfterSec));
-      res.status(429).json({
-        error: `Trop de demandes de réinitialisation. Patientez ${resetAccountCheck.retryAfterSec} secondes.`,
-      });
-      return;
-    }
-
-    const resetAccountCheck = accountResetLimiter.check(`reset-acct:${email}`);
-    if (!resetAccountCheck.allowed) {
-      logSecurityEvent({
-        eventType: 'RATE_LIMIT_ACCOUNT_RESET',
-        severity: 'warn',
-        ip: getClientIp(req),
-        path: req.originalUrl,
-        actorEmail: email,
-        detail: 'Trop de demandes de réinitialisation pour ce compte.',
-      });
-      res.setHeader('Retry-After', String(resetAccountCheck.retryAfterSec));
-      res.status(429).json({
-        error: `Trop de demandes de réinitialisation. Patientez ${resetAccountCheck.retryAfterSec} secondes.`,
-      });
       return;
     }
     const pwdCheck = validateStrongPassword(req.body?.password);
