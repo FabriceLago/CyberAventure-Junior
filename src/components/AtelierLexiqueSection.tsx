@@ -27,17 +27,44 @@ import { ParentChildDuelCard } from './ParentChildDuelCard';
 import { CreationsLogCard } from './CreationsLogCard';
 import { CyberBeltsCard } from './CyberBeltsCard';
 import { PrintableKitCard } from './PrintableKitCard';
+import { TrapParentCard } from './TrapParentCard';
+import { TreasureHuntCard } from './TreasureHuntCard';
+import { SuperPowersAlbumCard } from './SuperPowersAlbumCard';
 import { ReadAloudButton } from './ReadAloudButton';
 import { playTimerDoneChime } from '../utils/kidAudio';
 import type { BeltId, CreationEntry, DuelStats, SessionLogEntry } from '../types/progress';
 
-export type AtelierTab = 'projets' | 'seance' | 'lexique' | 'duel' | 'ceintures';
+export type AtelierTab = 'projets' | 'seance' | 'famille' | 'lexique' | 'duel' | 'ceintures';
+
+const SCREEN_FREE_BREAK_MISSIONS = [
+  {
+    title: 'Chasse aux appareils dans le salon (2 min)',
+    task: 'Levez-vous et comptez ensemble combien d’objets connectés se trouvent dans la pièce (box, TV, console, téléphone…).',
+  },
+  {
+    title: 'Défi phrase secrète en mouvement',
+    task: 'Choisissez 4 objets visibles autour de vous dans la pièce pour inventer à voix haute une phrase de passe rigolote et incassable !',
+  },
+  {
+    title: 'Le jeu du cadenas HTTPS en 20 secondes',
+    task: 'L’enfant explique à papa ou maman, sans écran, la différence entre une carte postale (HTTP) et un coffre fermé (HTTPS).',
+  },
+  {
+    title: 'Chuchotement en code César +1',
+    task: 'Éloignez-vous de l’écran : chuchote un mot simple de 3 lettres décalé de +1 (ex. « AMI » → « BNJ ») et laisse ton parent deviner !',
+  },
+  {
+    title: 'Pause yeux au loin + étirements (règle 20-20-20)',
+    task: 'Regardez par la fenêtre un point au loin pendant 20 secondes, étirez les bras vers le plafond et buvez un grand verre d’eau.',
+  },
+];
 
 interface AtelierLexiqueSectionProps {
   onLaunchLab: (labId: LabId) => void;
   initialTab?: AtelierTab;
   explorerName?: string;
   soundEnabled: boolean;
+  completedLabs: LabId[];
   creations: CreationEntry[];
   onAddCreation: (entry: CreationEntry) => void;
   onRemoveCreation: (id: string) => void;
@@ -54,6 +81,7 @@ export function AtelierLexiqueSection({
   initialTab = 'seance',
   explorerName,
   soundEnabled,
+  completedLabs,
   creations,
   onAddCreation,
   onRemoveCreation,
@@ -65,6 +93,9 @@ export function AtelierLexiqueSection({
   onEarnBelt,
 }: AtelierLexiqueSectionProps) {
   const [activeTab, setActiveTab] = useState<AtelierTab>(initialTab);
+  const [familySubTab, setFamilySubTab] = useState<'trap' | 'hunt'>('trap');
+  const [breakMissionIdx, setBreakMissionIdx] = useState(0);
+  const [showBreakCard, setShowBreakCard] = useState(false);
   const [sessionLoggedMsg, setSessionLoggedMsg] = useState<string | null>(null);
   const [selectedProjectId, setSelectedProjectId] = useState(GUIDED_PROJECTS[0].id);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -95,9 +126,10 @@ export function AtelierLexiqueSection({
     if (!timerRunning) return;
     if (secondsLeft <= 0) {
       setTimerRunning(false);
+      setShowBreakCard(true);
       playTimerDoneChime(soundEnabled);
       onLogSession(activeSession.title, durationMinutes);
-      setSessionLoggedMsg('Séance enregistrée dans le calendrier !');
+      setSessionLoggedMsg('Séance enregistrée ! Place à la mini-mission hors écran ci-dessous.');
       return;
     }
     const id = window.setInterval(() => {
@@ -164,7 +196,7 @@ export function AtelierLexiqueSection({
           </p>
         </div>
 
-        {/* 5-Tab Segmented Switcher */}
+        {/* 6-Tab Segmented Switcher */}
         <div
           className="inline-flex flex-wrap items-center gap-1 p-1 bg-[#E7F0EB] rounded-xl self-start lg:self-auto"
           role="tablist"
@@ -182,7 +214,21 @@ export function AtelierLexiqueSection({
             }`}
           >
             <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Séance 15–20 min</span>
+            <span>Séance 15 min</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === 'famille'}
+            onClick={() => setActiveTab('famille')}
+            className={`inline-flex items-center gap-2 px-3 py-2 text-xs font-semibold rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+              activeTab === 'famille'
+                ? 'bg-white text-[#132620] shadow-xs'
+                : 'text-[#5A6E66] hover:text-[#132620]'
+            }`}
+          >
+            <Shuffle className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Piège &amp; Chasse</span>
           </button>
           <button
             type="button"
@@ -196,7 +242,7 @@ export function AtelierLexiqueSection({
             }`}
           >
             <Award className="w-3.5 h-3.5" aria-hidden="true" />
-            <span>Ceintures &amp; Kit A4</span>
+            <span>Cartes &amp; Ceintures</span>
           </button>
           <button
             type="button"
@@ -366,16 +412,32 @@ export function AtelierLexiqueSection({
               </button>
             </div>
 
-            <div className="p-6 rounded-xl bg-[#F3F7F5] border border-[#E2ECE7] text-center">
+            <div className="p-6 rounded-xl bg-[#F3F7F5] border border-[#E2ECE7] text-center space-y-3">
               <p className="font-mono text-4xl sm:text-5xl font-bold tracking-tight text-[#132620] tabular-nums">
                 {formatTime(secondsLeft)}
               </p>
-              <p className="mt-2 text-xs text-[#5A6E66]">
+              {/* 3-phase visual progress bar */}
+              <div className="w-full h-2 rounded-full bg-[#DCE8E2] overflow-hidden">
+                <div
+                  className="h-full bg-[#168061] transition-all duration-300"
+                  style={{
+                    width: `${Math.min(
+                      100,
+                      Math.round(((durationMinutes * 60 - secondsLeft) / (durationMinutes * 60)) * 100)
+                    )}%`,
+                  }}
+                />
+              </div>
+              <p className="text-xs text-[#5A6E66]">
                 {secondsLeft === 0
-                  ? 'Séance terminée ! Bravo pour ta concentration, on passe à la question sans écran.'
+                  ? 'Séance terminée ! Place à la pause hors écran ci-dessous.'
                   : timerRunning
-                  ? 'Séance en cours…'
-                  : 'Prêt à démarrer la séance'}
+                  ? secondsLeft > (durationMinutes - 3) * 60
+                    ? 'Phase 1/3 : Échauffement Mini-Labo…'
+                    : secondsLeft > 2 * 60
+                    ? 'Phase 2/3 : Exploration & défi en cours…'
+                    : 'Phase 3/3 : 2 dernières minutes, on prépare la discussion !'
+                  : 'Prêt à démarrer la séance (3 étapes + pause hors écran)'}
               </p>
             </div>
 
@@ -403,12 +465,39 @@ export function AtelierLexiqueSection({
                 onClick={() => {
                   setTimerRunning(false);
                   setSecondsLeft(durationMinutes * 60);
+                  setShowBreakCard(false);
                 }}
                 className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 text-sm font-medium text-[#132620] bg-[#F3F7F5] hover:bg-[#E6F4EE] rounded-xl transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
                 <RotateCcw className="w-4 h-4" aria-hidden="true" />
                 <span>Réinitialiser</span>
               </button>
+            </div>
+
+            {/* Automatic / On-Demand Screen-Free Active Break Mission */}
+            <div className="p-4 rounded-xl bg-[#E6F4EE]/70 border border-[#B6D9CA] space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-[#0F5C45]">
+                  {showBreakCard ? 'Pause active hors écran !' : 'Mission pause fin de séance'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowBreakCard(true);
+                    setBreakMissionIdx((prev) => (prev + 1) % SCREEN_FREE_BREAK_MISSIONS.length);
+                  }}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#168061] hover:text-[#0F5C45] cursor-pointer whitespace-nowrap shrink-0"
+                >
+                  <Shuffle className="w-3 h-3" aria-hidden="true" />
+                  <span>Autre pause</span>
+                </button>
+              </div>
+              <p className="text-xs font-semibold text-[#132620]">
+                {SCREEN_FREE_BREAK_MISSIONS[breakMissionIdx].title}
+              </p>
+              <p className="text-xs text-[#2A3E36] leading-relaxed">
+                {SCREEN_FREE_BREAK_MISSIONS[breakMissionIdx].task}
+              </p>
             </div>
 
             <div className="pt-4 border-t border-[#EDF3EF] space-y-2.5">
@@ -421,6 +510,7 @@ export function AtelierLexiqueSection({
                   type="button"
                   onClick={() => {
                     onLogSession(activeSession.title, durationMinutes);
+                    setShowBreakCard(true);
                     playTimerDoneChime(soundEnabled);
                     setSessionLoggedMsg(`Séance « ${activeSession.title} » ajoutée au suivi !`);
                   }}
@@ -723,8 +813,47 @@ export function AtelierLexiqueSection({
           />
         </div>
       )}
+      {activeTab === 'famille' && (
+        <div className="space-y-5">
+          <div className="inline-flex items-center gap-1 p-1 bg-[#E7F0EB] rounded-xl no-print">
+            <button
+              type="button"
+              onClick={() => setFamilySubTab('trap')}
+              className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                familySubTab === 'trap'
+                  ? 'bg-white text-[#132620] shadow-xs'
+                  : 'text-[#5A6E66] hover:text-[#132620]'
+              }`}
+            >
+              Atelier « Piège ton parent ! »
+            </button>
+            <button
+              type="button"
+              onClick={() => setFamilySubTab('hunt')}
+              className={`px-3.5 py-2 text-xs font-semibold rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                familySubTab === 'hunt'
+                  ? 'bg-white text-[#132620] shadow-xs'
+                  : 'text-[#5A6E66] hover:text-[#132620]'
+              }`}
+            >
+              Chasse au trésor maison (A4)
+            </button>
+          </div>
+
+          {familySubTab === 'trap' ? (
+            <TrapParentCard explorerName={explorerName} soundEnabled={soundEnabled} />
+          ) : (
+            <TreasureHuntCard explorerName={explorerName} soundEnabled={soundEnabled} />
+          )}
+        </div>
+      )}
       {activeTab === 'ceintures' && (
         <div className="space-y-6">
+          <SuperPowersAlbumCard
+            explorerName={explorerName}
+            completedLabs={completedLabs}
+            onLaunchLab={onLaunchLab}
+          />
           <div className="no-print">
             <CyberBeltsCard
               earnedBelts={earnedBelts}

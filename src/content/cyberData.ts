@@ -193,7 +193,7 @@ export const PLATFORMS: PlatformItem[] = [
     cyberAngle:
       'Initiation structurée au terminal Linux, à la cryptographie, à la stéganographie et à l’inspection web.',
     firstMission:
-      'Quand il maîtrisera les 23 défis du Mini-Labo et le terminal de base, testez ensemble 2 défis « General Skills » faciles.',
+      'Quand il maîtrisera les 25 défis du Mini-Labo et le terminal de base, testez ensemble 2 défis « General Skills » faciles.',
     parentTip:
       'Beaucoup plus accessible et guidé que HackTheBox : c’est la vraie marche intermédiaire dès 11–12 ans.',
   },

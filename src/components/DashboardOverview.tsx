@@ -12,6 +12,7 @@ import {
   Clock,
   Sparkles,
   Swords,
+  Map,
 } from 'lucide-react';
 import {
   ETHICAL_CHARTER,
@@ -50,6 +51,7 @@ interface DashboardOverviewProps {
   onOpenGlossary: () => void;
   onOpenDuel: () => void;
   onOpenBelts: () => void;
+  onOpenFamilyGames: () => void;
 }
 
 export function DashboardOverview({
@@ -69,6 +71,7 @@ export function DashboardOverview({
   onOpenGlossary,
   onOpenDuel,
   onOpenBelts,
+  onOpenFamilyGames,
 }: DashboardOverviewProps) {
   const daySeed = Math.floor(Date.now() / (1000 * 60 * 60 * 24));
   const [dailyIdx, setDailyIdx] = useState(daySeed % DAILY_EXPRESS_CHALLENGES.length);
@@ -95,12 +98,12 @@ export function DashboardOverview({
     .reverse()
     .find((b) => earnedBelts.includes(b.id));
 
-  // 4 Skill Pillars computed from all 23 real labs
+  // 4 Skill Pillars computed from all 25 real labs
   const pillars = [
     {
-      label: 'Réflexes, Tablette & Esprit critique',
+      label: 'Réflexes, Maison & Esprit critique',
       sublabel:
-        'Mots de passe, Phishing, URL, 2FA, EXIF, Applis, Wi-Fi, QR, Vrai/Truqué, Sauve l’École, Avatar, Coffre, Cookies, Modérateur',
+        'Mots de passe, Phishing, URL, 2FA, EXIF, Applis, Wi-Fi, QR, Vrai/Truqué, Info/Intox, Maison Connectée, Sauve l’École, Avatar, Coffre, Cookies, Modérateur',
       done: (
         [
           'password',
@@ -112,6 +115,8 @@ export function DashboardOverview({
           'wifi',
           'qrcode',
           'fakevsreal',
+          'infointox',
+          'smarthome',
           'story',
           'avatar',
           'backup',
@@ -119,7 +124,7 @@ export function DashboardOverview({
           'moderator',
         ] as LabId[]
       ).filter((id) => completedLabs.includes(id)).length,
-      total: 14,
+      total: 16,
     },
     {
       label: 'Cryptographie & Secrets',
@@ -209,6 +214,14 @@ export function DashboardOverview({
             </button>
             <button
               type="button"
+              onClick={onOpenFamilyGames}
+              className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#132620] bg-[#F3F7F5] hover:bg-[#E6F4EE] border border-[#DCE8E2] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Map className="w-3.5 h-3.5 text-[#168061]" aria-hidden="true" />
+              <span>Piège &amp; Chasse QR</span>
+            </button>
+            <button
+              type="button"
               onClick={onOpenDuel}
               className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#132620] bg-[#F3F7F5] hover:bg-[#E6F4EE] border border-[#DCE8E2] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
@@ -221,7 +234,7 @@ export function DashboardOverview({
               className="inline-flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#132620] bg-[#F3F7F5] hover:bg-[#E6F4EE] border border-[#DCE8E2] rounded-xl transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Award className="w-3.5 h-3.5 text-[#168061]" aria-hidden="true" />
-              <span>Ceintures &amp; Kit A4</span>
+              <span>Cartes &amp; Ceintures</span>
             </button>
             <button
               type="button"

@@ -51,10 +51,32 @@ html.reading-comfort body {
     border: 2px solid #168061 !important;
     box-shadow: none !important;
   }
-  body.printing-paper-kit .print-only-sheet {
+  body.printing-paper-kit .print-only-sheet,
+  body.printing-paper-kit .print-treasure-hunt,
+  body.printing-paper-kit .print-superpowers {
     display: none !important;
   }
   body.printing-paper-kit .print-paper-kit {
+    display: block !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+  body.printing-treasure-hunt .print-only-sheet,
+  body.printing-treasure-hunt .print-paper-kit,
+  body.printing-treasure-hunt .print-superpowers {
+    display: none !important;
+  }
+  body.printing-treasure-hunt .print-treasure-hunt {
+    display: block !important;
+    border: none !important;
+    padding: 0 !important;
+  }
+  body.printing-superpowers .print-only-sheet,
+  body.printing-superpowers .print-paper-kit,
+  body.printing-superpowers .print-treasure-hunt {
+    display: none !important;
+  }
+  body.printing-superpowers .print-superpowers {
     display: block !important;
     border: none !important;
     padding: 0 !important;

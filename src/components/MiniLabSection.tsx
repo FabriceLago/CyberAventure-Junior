@@ -24,6 +24,8 @@ import {
   Cookie,
   Grid3X3,
   MessageSquareWarning,
+  Home,
+  Newspaper,
 } from 'lucide-react';
 import { PasswordLab } from './labs/PasswordLab';
 import { PhishingLab } from './labs/PhishingLab';
@@ -48,6 +50,8 @@ import { BackupVaultLab } from './labs/BackupVaultLab';
 import { CookieTrapLab } from './labs/CookieTrapLab';
 import { BinaryPixelLab } from './labs/BinaryPixelLab';
 import { ChatModeratorLab } from './labs/ChatModeratorLab';
+import { SmartHomeLab } from './labs/SmartHomeLab';
+import { InfoIntoxLab } from './labs/InfoIntoxLab';
 
 export type LabId =
   | 'password'
@@ -72,7 +76,9 @@ export type LabId =
   | 'backup'
   | 'cookies'
   | 'binary'
-  | 'moderator';
+  | 'moderator'
+  | 'smarthome'
+  | 'infointox';
 
 export type LabCategory = 'reflexes' | 'crypto' | 'code';
 
@@ -346,6 +352,28 @@ export const LAB_META: {
     bridgeNote: 'À prolonger sur Interland (Le Royaume de la Bienveillance) et Roblox.',
     icon: MessageSquareWarning,
   },
+  {
+    id: 'smarthome',
+    category: 'reflexes',
+    shortTitle: 'Maison Connectée',
+    fullTitle: 'La Maison Connectée interactive (6 objets à sécuriser)',
+    conceptTitle: 'Chaque appareil Wi-Fi est une porte sur la maison',
+    conceptBody:
+      'Box Wi-Fi, console, enceinte vocale, webcam, tablette ou montre : tous ces objets parlent à Internet. Un bon mot de passe, des mises à jour régulières et un cache-caméra ferment toutes les fenêtres aux curieux.',
+    bridgeNote: 'À prolonger en vrai dans le salon grâce à la checklist sécurité maison.',
+    icon: Home,
+  },
+  {
+    id: 'infointox',
+    category: 'reflexes',
+    shortTitle: 'Info ou Intox ?',
+    fullTitle: 'Détective « Info ou Intox ? » (3 réflexes vérificateurs)',
+    conceptTitle: 'Qui parle ? Où ça mène ? Est-ce pressé ?',
+    conceptBody:
+      'Avant de croire une nouvelle incroyable ou de la partager à ses amis, un cyber-détective vérifie toujours 3 indices : la source officielle, la vraie adresse du lien et l’absence de panique artificielle.',
+    bridgeNote: 'À prolonger avec le labo Vrai ou Truqué ? et Interland (Rivière de la Réalité).',
+    icon: Newspaper,
+  },
 ];
 
 const LAB_FILTER_TABS: { id: 'all' | LabCategory; label: string }[] = [
@@ -389,9 +417,9 @@ export function MiniLabSection({
             Le Mini-Labo ({LAB_META.length} défis interactifs)
           </h1>
           <p className="mt-2 text-sm text-[#5A6E66] leading-relaxed">
-            Vingt-trois mini-défis progressifs 100 % locaux dans le navigateur : aventure
-            interactive, piège des cookies, pixel art binaire 0/1, super-modérateur de chat,
-            avatar PNG, coffre de sauvegarde, AES-GCM, SHA-256, stéganographie et terminal Linux.
+            Vingt-cinq mini-défis progressifs 100 % locaux dans le navigateur : maison connectée
+            interactive, détective info ou intox, aventure interactive, piège des cookies, pixel art
+            binaire 0/1, AES-GCM, SHA-256, stéganographie et terminal Linux.
           </p>
         </div>
 
@@ -615,6 +643,18 @@ export function MiniLabSection({
             <ChatModeratorLab
               isCompleted={completedLabs.includes('moderator')}
               onComplete={() => onCompleteLab('moderator')}
+            />
+          )}
+          {activeLab === 'smarthome' && (
+            <SmartHomeLab
+              isCompleted={completedLabs.includes('smarthome')}
+              onComplete={() => onCompleteLab('smarthome')}
+            />
+          )}
+          {activeLab === 'infointox' && (
+            <InfoIntoxLab
+              isCompleted={completedLabs.includes('infointox')}
+              onComplete={() => onCompleteLab('infointox')}
             />
           )}
         </div>

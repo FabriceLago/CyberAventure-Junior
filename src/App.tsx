@@ -518,6 +518,13 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleOpenFamilyGames = () => {
+    setAtelierTab('famille');
+    setActiveView('atelier');
+    setMobileMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   const handleRequestReset = () => {
     setPinModalMode('confirm-reset');
   };
@@ -894,6 +901,7 @@ export default function App() {
               onOpenGlossary={handleOpenGlossary}
               onOpenDuel={handleOpenDuel}
               onOpenBelts={handleOpenBelts}
+              onOpenFamilyGames={handleOpenFamilyGames}
             />
           )}
 
@@ -930,6 +938,7 @@ export default function App() {
               initialTab={atelierTab}
               explorerName={progress.explorerName}
               soundEnabled={workspace.soundEnabled}
+              completedLabs={progress.completedLabs}
               earnedBelts={progress.earnedBelts}
               onEarnBelt={handleEarnBelt}
               creations={progress.creations}

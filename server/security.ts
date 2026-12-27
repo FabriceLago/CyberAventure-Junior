@@ -293,6 +293,8 @@ export const ALLOWED_LAB_IDS = new Set([
   'cookies',
   'binary',
   'moderator',
+  'smarthome',
+  'infointox',
 ]);
 
 export const ALLOWED_BELT_IDS = new Set([
